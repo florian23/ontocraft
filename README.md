@@ -1,4 +1,13 @@
-# ontocraft
+<div align="center">
+
+<img src="assets/ontocraft-logo.svg" alt="ontocraft — ontologies validated twice" width="500" />
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Latest tag](https://img.shields.io/github/v/tag/florian23/ontocraft?label=version&color=brightgreen)](https://github.com/florian23/ontocraft/tags)
+[![GitHub Issues](https://img.shields.io/github/issues/florian23/ontocraft)](https://github.com/florian23/ontocraft/issues)
+[![Claude Code Plugin](https://img.shields.io/badge/Claude_Code-Plugin-D97757?logo=anthropic)](https://docs.claude.com/en/docs/claude-code/plugins)
+
+</div>
 
 A Claude Code plugin for **professional ontology design**. Brings methodology, validation discipline, and independent review to OWL, RDF/Turtle, SHACL, and SKOS modeling sessions.
 

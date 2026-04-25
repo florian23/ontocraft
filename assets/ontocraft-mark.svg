@@ -1,0 +1,24 @@
+<svg width="256" height="256" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ontocraft mark">
+  <title>ontocraft mark</title>
+  <desc>The ontocraft icon: three nested rotated squares in slate, teal, and amber.</desc>
+
+  <defs>
+    <style>
+      .oc-sq-outer { fill: #475569; stroke: #1e293b; stroke-width: 1.5; }
+      .oc-sq-mid { fill: #14b8a6; stroke: #0f766e; stroke-width: 1.5; }
+      .oc-sq-inner { fill: #f59e0b; stroke: #b45309; stroke-width: 1.5; }
+
+      @media (prefers-color-scheme: dark) {
+        .oc-sq-outer { fill: #334155; stroke: #64748b; }
+        .oc-sq-mid { fill: #2dd4bf; stroke: #5eead4; }
+        .oc-sq-inner { fill: #fbbf24; stroke: #fcd34d; }
+      }
+    </style>
+  </defs>
+
+  <g transform="translate(128 128)">
+    <rect x="-90" y="-90" width="180" height="180" rx="8" class="oc-sq-outer"/>
+    <rect x="-72" y="-72" width="144" height="144" rx="6" class="oc-sq-mid" transform="rotate(22.5)"/>
+    <rect x="-54" y="-54" width="108" height="108" rx="5" class="oc-sq-inner" transform="rotate(45)"/>
+  </g>
+</svg>

@@ -1,0 +1,26 @@
+<svg width="520" height="160" viewBox="0 0 520 160" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ontocraft wordmark">
+  <title>ontocraft</title>
+  <desc>The ontocraft wordmark: "ontocraft" in slate with a teal "craft" suffix, above the tagline "ontologies validated twice".</desc>
+
+  <defs>
+    <style>
+      .oc-wordmark { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 70px; font-weight: 500; fill: #1e293b; letter-spacing: -1.5px; }
+      .oc-wordmark-accent { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 70px; font-weight: 500; fill: #0f766e; letter-spacing: -1.5px; }
+      .oc-tagline { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; font-weight: 400; fill: #64748b; letter-spacing: 0.5px; }
+      .oc-bracket { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; font-weight: 400; fill: #94a3b8; }
+
+      @media (prefers-color-scheme: dark) {
+        .oc-wordmark { fill: #f1f5f9; }
+        .oc-wordmark-accent { fill: #5eead4; }
+        .oc-tagline { fill: #94a3b8; }
+        .oc-bracket { fill: #64748b; }
+      }
+    </style>
+  </defs>
+
+  <text x="40" y="86" class="oc-wordmark">onto<tspan class="oc-wordmark-accent">craft</tspan></text>
+
+  <text x="40" y="120" class="oc-bracket">&lt;</text>
+  <text x="54" y="120" class="oc-tagline">ontologies · validated twice</text>
+  <text x="324" y="120" class="oc-bracket">/&gt;</text>
+</svg>
