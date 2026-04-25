@@ -14,9 +14,9 @@ ontology-designer-workspace/
 # Packaged skill bundles (build artifacts; users get the source)
 *.skill
 
-# Local Claude Code settings (user-specific permissions, not shared)
-.claude/settings.local.json
-.claude/projects/
+# Claude Code working directory (author-local state, not part of the plugin).
+# A plugin repo defines its own configuration via .claude-plugin/, never via .claude/.
+.claude/
 
 # OS
 .DS_Store
