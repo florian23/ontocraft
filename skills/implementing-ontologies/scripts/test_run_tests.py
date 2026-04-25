@@ -274,3 +274,54 @@ ASK { :a1 a :A }   # expected: true
     monkeypatch.setattr(run_tests, "reason_in_place", boom)
     rc = run_class("A", tbox, tests_dir)
     assert rc == 3
+
+
+def test_exit_codes_via_cli(tmp_path):
+    """Confirm 0/1/2 exit codes are reachable through the CLI surface."""
+    tbox = tmp_path / "tbox.ttl"
+    tbox.write_text("""\
+@prefix : <https://example.org/ec/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+<https://example.org/ec/> a owl:Ontology .
+:A a owl:Class .
+""", encoding="utf-8")
+    tests_dir = tmp_path / "tests"
+    tests_dir.mkdir()
+
+    # Exit 2: missing fixture file
+    rc = run_cli(["--class", "Missing", "--tbox", str(tbox),
+                  "--tests-dir", str(tests_dir)]).returncode
+    assert rc == 2
+
+    # Set up two classes: one will be RED, one GREEN.
+    (tests_dir / "B-fixtures.ttl").write_text("""\
+@prefix : <https://example.org/ec/> .
+:b1 a :A .
+""", encoding="utf-8")
+    (tests_dir / "B-asks.sparql").write_text("""\
+PREFIX : <https://example.org/ec/>
+ASK { :b1 a :NotExisting }   # expected: true
+""", encoding="utf-8")
+    (tests_dir / "C-fixtures.ttl").write_text("""\
+@prefix : <https://example.org/ec/> .
+:c1 a :A .
+""", encoding="utf-8")
+    (tests_dir / "C-asks.sparql").write_text("""\
+PREFIX : <https://example.org/ec/>
+ASK { :c1 a :A }   # expected: true
+""", encoding="utf-8")
+
+    # Exit 1: --class B is RED
+    rc = run_cli(["--class", "B", "--tbox", str(tbox),
+                  "--tests-dir", str(tests_dir)]).returncode
+    assert rc == 1
+
+    # Exit 0: --class C is GREEN (note: trivial-warning fires but exit 0 stands)
+    rc = run_cli(["--class", "C", "--tbox", str(tbox),
+                  "--tests-dir", str(tests_dir)]).returncode
+    assert rc == 0
+
+    # --all aggregates: B is RED, so any-RED → exit 1
+    rc = run_cli(["--all", "--tbox", str(tbox),
+                  "--tests-dir", str(tests_dir)]).returncode
+    assert rc == 1
