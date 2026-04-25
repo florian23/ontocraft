@@ -39,3 +39,29 @@ def test_load_merged_graph_combines_tbox_and_fixtures():
     # fixtures contribute the test individual
     assert any("cow_test" in str(s) for s, _, _ in triples)
     assert len(triples) > 5  # sanity
+
+
+def test_parse_asks_extracts_query_and_expected():
+    """Each ASK in a .sparql file pairs with its `# expected:` marker."""
+    from run_tests import parse_asks
+    asks_file = FIXTURES_DIR / "MiniClass-asks.sparql"
+    asks = parse_asks(asks_file)
+    assert len(asks) == 2
+    # First ASK
+    assert asks[0].query.strip().startswith(("PREFIX", "ASK"))
+    assert asks[0].expected is False
+    # Second ASK
+    assert asks[1].expected is True
+
+
+def test_parse_asks_rejects_missing_expected_marker(tmp_path):
+    """An ASK without a `# expected:` marker is a test-authoring bug — raise."""
+    from run_tests import parse_asks
+    p = tmp_path / "bad.sparql"
+    p.write_text("PREFIX : <https://example.org/mini/>\nASK { :x a :Y }\n",
+                 encoding="utf-8")
+    try:
+        parse_asks(p)
+        assert False, "should have raised"
+    except ValueError as e:
+        assert "expected" in str(e).lower()

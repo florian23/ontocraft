@@ -7,7 +7,9 @@ reports RED/GREEN per class.
 """
 from __future__ import annotations
 import argparse
+import re
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 import rdflib
 
@@ -22,6 +24,52 @@ def load_merged_graph(tbox_path: Path, fixtures_path: Path) -> rdflib.Graph:
     g.parse(str(tbox_path), format="turtle")
     g.parse(str(fixtures_path), format="turtle")
     return g
+
+
+@dataclass(frozen=True)
+class Ask:
+    """One ASK query paired with its expected boolean."""
+    query: str
+    expected: bool
+    line_no: int
+
+
+_EXPECTED_RE = re.compile(r"#\s*expected\s*:\s*(true|false)\b", re.IGNORECASE)
+
+
+def parse_asks(asks_path: Path) -> list[Ask]:
+    """Parse a .sparql file containing ASK queries with `# expected:` markers.
+
+    Each ASK statement must be followed (on the same line) by a comment of
+    the form `# expected: true` or `# expected: false`. Anything else raises
+    ValueError — a missing marker is a test-authoring bug, not a runtime
+    edge case to silently accept.
+
+    PREFIX lines are accumulated and prepended to each ASK so every returned
+    query stands alone.
+    """
+    text = asks_path.read_text(encoding="utf-8")
+    prefix_lines: list[str] = []
+    asks: list[Ask] = []
+    for i, raw_line in enumerate(text.splitlines(), start=1):
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.upper().startswith("PREFIX"):
+            prefix_lines.append(line)
+            continue
+        if line.upper().startswith("ASK"):
+            m = _EXPECTED_RE.search(raw_line)
+            if not m:
+                raise ValueError(
+                    f"{asks_path}:{i}: ASK without `# expected: <bool>` marker"
+                )
+            expected = m.group(1).lower() == "true"
+            # Strip the comment off the query body itself.
+            query_body = raw_line.split("#", 1)[0].strip()
+            full_query = "\n".join(prefix_lines + [query_body])
+            asks.append(Ask(query=full_query, expected=expected, line_no=i))
+    return asks
 
 
 def build_parser() -> argparse.ArgumentParser:
