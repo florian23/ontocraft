@@ -224,7 +224,11 @@ def run_class(class_name: str, tbox: Path, tests_dir: Path) -> int:
         print(f"[INFO] {class_name}: class axiom uses DL constructs that "
               f"OWL-RL handles only weakly. If tests fail unexpectedly, "
               f"verify with `robot reason --reasoner ELK` (Java required).")
-    reason_in_place(g)
+    try:
+        reason_in_place(g)
+    except Exception as e:
+        print(f"[ERROR] {class_name}: reasoner failed: {type(e).__name__}: {e}")
+        return 3
     results = evaluate_asks(g, asks)
     if all(r.passed for r in results):
         print(_format_green(class_name, results))

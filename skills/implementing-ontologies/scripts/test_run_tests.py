@@ -244,3 +244,33 @@ ASK { :cow a :HerbivoreOnly }   # expected: false
                       "--tests-dir", str(tests_dir)])
     assert "[INFO]" in result.stdout
     assert "DL" in result.stdout or "ELK" in result.stdout
+
+
+def test_reasoner_error_returns_exit_3(tmp_path, monkeypatch):
+    """When reason_in_place raises, exit cleanly with code 3."""
+    from run_tests import run_class
+    import run_tests
+
+    tbox = tmp_path / "tbox.ttl"
+    tbox.write_text("""\
+@prefix : <https://example.org/err/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+<https://example.org/err/> a owl:Ontology .
+:A a owl:Class .
+""", encoding="utf-8")
+    tests_dir = tmp_path / "tests"
+    tests_dir.mkdir()
+    (tests_dir / "A-fixtures.ttl").write_text("""\
+@prefix : <https://example.org/err/> .
+:a1 a :A .
+""", encoding="utf-8")
+    (tests_dir / "A-asks.sparql").write_text("""\
+PREFIX : <https://example.org/err/>
+ASK { :a1 a :A }   # expected: true
+""", encoding="utf-8")
+
+    def boom(_g):
+        raise RuntimeError("simulated reasoner failure")
+    monkeypatch.setattr(run_tests, "reason_in_place", boom)
+    rc = run_class("A", tbox, tests_dir)
+    assert rc == 3
