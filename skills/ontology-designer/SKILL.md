@@ -18,6 +18,10 @@ The work is not complete until **both** gates pass on the produced artifact:
 Each gate is run sequentially; a fix at the reviewer stage may break syntax or constraints, so the loop always re-enters at validate.py. Iterate until both gates pass on the same artifact version.
 </HARD-GATE>
 
+<HARD-GATE>
+**One question per turn. Multiple choice preferred. Preamble max 1–2 sentences.** Stacking questions overwhelms the user and produces shallow answers; this applies in every phase (Discovery, Modeling, Output Flavor, validation-loop fixes).
+</HARD-GATE>
+
 ## Process Flow
 
 ```dot
@@ -69,7 +73,6 @@ Before any modeling, you and the user need a shared answer to: **what is this on
 - Probe purpose before structure: integration vs. classification vs. inference vs. publication shape very different ontologies.
 - Identify intended users, expected reasoning (RDFS / OWL EL / OWL DL / no reasoner), and whether instances will live in the same artifact (T-Box only, or T-Box + A-Box).
 - Be alert for hidden multi-domain scope. "Model our company" is three ontologies. Decompose before modeling.
-- Ask one substantive question at a time when fluent dialogue helps. Don't run a rigid questionnaire — read the user's expertise and skip what's already obvious.
 
 ## Reuse Before You Model
 
