@@ -11,7 +11,7 @@
 
 A Claude Code plugin for **professional ontology design**. Brings methodology, validation discipline, and independent review to OWL, RDF/Turtle, SHACL, and SKOS modeling sessions.
 
-Works as a collaborator: discusses scope and competency questions, looks for existing vocabularies to reuse, models classes and properties, and refuses to declare an artifact "done" until both a four-layer validator (parser + OWL-RL reasoner + SHACL + lint) and an independent reviewer agent (OOPS pitfall catalog, Gruber principles, FAIR, OQuaRE, CQ coverage) sign off on the same artifact version.
+Three chained skills — `designing-ontologies` → `planning-ontologies` → `implementing-ontologies` — turn a domain brief into a validated, reviewer-approved Turtle artifact.
 
 ## Installation
 
@@ -22,15 +22,25 @@ In Claude Code:
 /plugin install ontocraft@ontocraft
 ```
 
-After install, the skill auto-triggers on ontology / knowledge-graph / taxonomy / controlled-vocabulary tasks — even when the user doesn't say "ontology" explicitly.
+After install, `designing-ontologies` auto-triggers on ontology / knowledge-graph / taxonomy / controlled-vocabulary tasks — even when the user doesn't say "ontology" explicitly. From there, the skills chain: each phase ends by invoking the next.
+
+## The three phases
+
+| Skill | Job | Output |
+|---|---|---|
+| **`designing-ontologies`** | Discovery: domain & purpose, competency questions, vocabulary reuse decisions, output flavor (OWL/SHACL/SKOS-mix). One question per turn. Self-review at the end. | `design.md` |
+| **`planning-ontologies`** | Modeling plan: Mermaid `classDiagram` (high-level architecture), file-map, bite-sized sequenced modeling tasks (each citing the CQ it serves and the OOPS pitfall it avoids). | `plan.md` |
+| **`implementing-ontologies`** | Build: write Turtle file-by-file. Two-gate validation loop until clean: (1) `validate.py` (parser + OWL-RL + SHACL + lint), (2) independent reviewer agent (OOPS, Gruber, FAIR, OQuaRE, CQ coverage). | `<name>.ttl`, `review.md` |
+
+Each skill is independently triggerable — if you already have a `design.md`, you can call `planning-ontologies` directly; same for `implementing-ontologies` with an existing `plan.md`.
 
 ## What it gives you
 
 - **Methodology** — Ontology Development 101 (Noy & McGuinness 2001), competency questions as scope + acceptance test, vocabulary-reuse before coining, Content Ontology Design Patterns
-- **A two-gate validation harness** that loops until clean:
+- **A two-gate validation harness** in implementation phase:
   - **Gate 1** — `validate.py` runs four layers: Turtle syntax (`rdflib`), OWL-RL consistency (`owlrl`), SHACL conformance (`pyshacl`), and an advisory lint layer (declared-but-unused prefixes)
   - **Gate 2** — an independent reviewer agent applies five lenses: OOPS! pitfall catalog (41 modeling antipatterns), Gruber's five design principles, FAIR for ontologies (15 subprinciples), OQuaRE (ISO 25000-style 1–5 score per quality subcharacteristic), and competency-question coverage
-- **Reference material** the reviewer cites and the designer reads on demand: full OOPS catalog, Ontology 101 walkthrough, competency-question patterns, reusable-vocabularies lookup table, OWL/Turtle cheat sheet, SHACL patterns, SKOS patterns
+- **Reference material** the reviewer cites and the designer reads on demand: full OOPS catalog, Ontology 101 walkthrough, competency-question patterns, reusable-vocabularies lookup table, OWL/Turtle cheat sheet, SHACL patterns, SKOS patterns, T/A/R/C-Box terminology
 - **Self-bootstrapping Python tooling** — `scripts/run.py` creates an isolated `.venv` on first invocation and installs pinned dependencies. No system pollution.
 - **Eval framework** with a comparator agent that scores outputs against known goldstandard ontologies (Manchester Pizza, W3C SOSA, ISO 3166 SKOS) plus three greenfield briefs
 
@@ -40,13 +50,10 @@ Just describe the domain in natural language:
 
 > "Wir betreiben eine Pizzeria und brauchen ein formales Modell unserer Speisekarte, das automatisch erkennen kann, ob eine Pizza vegetarisch ist..."
 
-The skill will:
-1. Derive competency questions from your brief
-2. Search for reusable vocabularies (`scripts/lov_search.py` queries Linked Open Vocabularies)
-3. Model classes, properties, and restrictions in Turtle
-4. Run Gate 1 → fix anything that fails → re-run
-5. Dispatch the reviewer agent (Gate 2) → fix critical/important findings → loop back to Gate 1
-6. Hand you a validated, reviewer-approved `.ttl` plus working notes documenting the design decisions and remaining open questions
+The workflow:
+1. **`designing-ontologies`** elicits CQs, decides reuse + flavor → writes `design.md` → asks for approval
+2. **`planning-ontologies`** writes `plan.md` with class diagram + sequenced tasks → asks for approval
+3. **`implementing-ontologies`** executes the plan, runs validate-loop + reviewer-loop → hands over the `.ttl` + `review.md`
 
 ## Quality evidence
 
@@ -72,14 +79,22 @@ ontocraft/
 ├── .claude-plugin/
 │   ├── plugin.json
 │   └── marketplace.json
+├── agents/                          # SHARED across skills
+│   ├── ontology-reviewer.md
+│   └── ontology-comparator.md
 └── skills/
-    └── ontology-designer/
+    ├── designing-ontologies/
+    │   ├── SKILL.md
+    │   └── references/              # CQs, reusable vocabularies, box terminology, ontology-101
+    ├── planning-ontologies/
+    │   ├── SKILL.md
+    │   └── references/              # OWL/Turtle, SHACL, SKOS patterns, ontology-101, box terminology
+    └── implementing-ontologies/
         ├── SKILL.md
-        ├── agents/         # ontology-reviewer, ontology-comparator
-        ├── references/     # 7 reference docs (OOPS, ontology-101, ...)
-        ├── scripts/        # run.py, validate.py, compare_ontologies.py, lov_search.py
-        ├── assets/templates/   # OWL, SHACL, SKOS skeletons
-        └── evals/          # eval suite with goldstandards
+        ├── references/              # OWL/Turtle, OOPS pitfalls, SHACL/SKOS patterns, ontology-101
+        ├── scripts/                 # run.py, validate.py, compare_ontologies.py, lov_search.py
+        ├── assets/templates/        # OWL, SHACL, SKOS skeletons
+        └── evals/                   # eval suite + goldstandards
 ```
 
 ## Contributing

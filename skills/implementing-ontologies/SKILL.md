@@ -1,0 +1,129 @@
+---
+name: implementing-ontologies
+description: "Phase 3 of the ontocraft workflow. Use after planning-ontologies has produced a plan.md, or when the user has an existing plan and wants the actual Turtle artifact built and validated. Executes the bite-sized modeling tasks from plan.md, runs a four-layer validation harness (parser + OWL-RL reasoner + SHACL + lint), then dispatches the ontology-reviewer agent (OOPS, Gruber, FAIR, OQuaRE, CQ coverage). Both gates must pass on the same artifact version."
+---
+
+# Implementing Ontologies — Phase 3
+
+You execute the modeling plan, write Turtle, and pass both validation gates. This is the build phase — methodology is decided, the plan is approved, your job is correct disciplined execution.
+
+<HARD-GATE>
+**One question per turn. Multiple choice preferred. Preamble max 1–2 sentences.** Validation-loop fixes count too: if the validator surfaces 5 issues, fix them silently, don't ask the user about each.
+</HARD-GATE>
+
+<HARD-GATE>
+The work is not complete until **both** gates pass on the produced artifact:
+
+1. `scripts/validate.py` reports zero errors (syntax + OWL-RL + SHACL); the lint layer may surface warnings — address them
+2. The **Ontology Reviewer agent** (see `<plugin-root>/agents/ontology-reviewer.md`) reports no critical or important issues, with full coverage of the competency questions
+
+Each fix re-enters at validate.py because semantic edits often break syntax or constraints. Iterate until both gates pass on the same version.
+</HARD-GATE>
+
+## Checklist
+
+Create a TodoWrite task for each, complete in order:
+
+1. **Read `plan.md`** — confirm task list, file map, diagram
+2. **Read `design.md`** — re-anchor on CQs and reuse decisions
+3. **Execute tasks sequentially** — write Turtle one task at a time, file-by-file
+4. **Run Gate 1** — `validate.py` after each meaningful chunk
+5. **Fix Gate 1 issues silently** — re-run until clean
+6. **Run Gate 2** — dispatch the ontology-reviewer agent
+7. **Fix critical/important reviewer findings** — back to Gate 1, loop
+8. **Surface minor/nitpick reviewer findings** — to user, ask one decision at a time
+9. **Hand over** the validated artifact + `review.md`
+
+## Validation Harness — Two Gates, One Loop
+
+All Python tooling runs through the `scripts/run.py` wrapper, which manages an isolated, self-bootstrapping `.venv` at `scripts/.venv/`. You never install dependencies by hand.
+
+### Gate 1 — `scripts/validate.py`
+
+```bash
+python scripts/run.py validate.py path/to/your.ttl
+```
+
+Four layers reported separately:
+
+1. **Syntactic** — does it parse as Turtle? (rdflib)
+2. **Logical** — is the OWL T-Box consistent? Are there inferred unsatisfiable classes? (owlrl reasoner over RDFS+OWL-RL semantics; richer DL reasoning is out of scope — be honest about this limitation, offer `robot reason` as an external option if Java is available)
+3. **Constraint** — do instances conform to declared SHACL shapes? (pyshacl)
+4. **Lint** (advisory) — declared-but-unused prefix detection. Non-blocking but a `WARN` means either dead-weight imports or a forgotten reuse opportunity. Treat as a Minor finding the reviewer must address.
+
+### Gate 2 — Ontology Reviewer Agent
+
+Once Gate 1 is clean, dispatch the reviewer.
+
+**Environment caveat:** if you are yourself running as a dispatched subagent, the `Agent`/`Task` dispatch tool may not be exposed in your context. When that's the case, perform the reviewer pass **inline** by reading `<plugin-root>/agents/ontology-reviewer.md` and applying the rubric yourself, with extra skepticism since self-review is biased — and document this fact in the resulting `review.md` under "Process Issues".
+
+To dispatch (when the tool is available):
+
+```
+Use the Agent tool with subagent_type=general-purpose and the prompt from
+<plugin-root>/agents/ontology-reviewer.md, passing in:
+  - the validated artifact (.ttl)
+  - the competency questions (from design.md)
+  - domain & purpose summary (from design.md)
+  - chosen output flavor
+  - reuse decisions (from design.md)
+```
+
+The reviewer brings five independent lenses (full prompt in the agent file):
+
+- **OOPS!** — checks against the 41-pitfall catalogue (Poveda-Villalón et al.)
+- **Gruber's Principles** — clarity, coherence, extendibility, minimal encoding bias, minimal ontological commitment
+- **FAIR for ontologies** — persistent IRIs, rich annotations, license, provenance, alignment to external vocabularies
+- **OQuaRE** — SQuaRE-style 1–5 score per quality subcharacteristic
+- **Competency Question coverage** — for each CQ from design.md: can the ontology answer it?
+
+The reviewer returns a structured report with issues classified as **critical / important / minor / nitpick**.
+
+### Loop Termination
+
+```
+loop:
+  run validate.py                  → if not clean: fix, restart loop
+  run reviewer                     → if critical or important: fix, restart loop
+  if only minor/nitpick remain:    → present to user, ask one decision at a time
+  user accepts                     → done, save review.md
+```
+
+Critical and important issues block. Minor and nitpick are surfaced to the user, **one at a time** (HARD-GATE), with the reviewer's recommendation, and the user decides whether to fix or accept.
+
+## Key Principles
+
+- **Reuse over reinvention** — every imported IRI is a connection to the wider graph; every coined IRI is debt
+- **Open World Assumption is a feature, not a bug** — what's not stated isn't false, it's unknown. Use SHACL when you actually need closed-world checks
+- **T-Box and A-Box are different artifacts** — keep them separate unless there's a clear reason not to
+- **Naming is modeling** — IRIs are forever-ish. Use stable hash-or-slash patterns
+- **Validation is non-negotiable** — the dual-gate loop is the contract this skill holds with the user
+- **The user is the domain expert** — you bring methodology, formal rigor, and ecosystem knowledge
+
+## Reference files
+
+- `references/owl-turtle-reference.md` — OWL 2 + Turtle constructs cheat sheet, validation pitfalls
+- `references/oops-pitfalls.md` — full OOPS catalogue used by the reviewer agent
+- `references/ontology-101.md` — Noy & McGuinness methodology + box terminology
+- `references/shacl-patterns.md` — common shape patterns
+- `references/skos-patterns.md` — concept-scheme patterns
+
+## Scripts
+
+- `scripts/run.py` — bootstrap wrapper (manages `.venv`)
+- `scripts/validate.py` — four-layer validation harness (Gate 1)
+- `scripts/lov_search.py` — Linked Open Vocabularies search
+- `scripts/compare_ontologies.py` — eval-only structural diff against a goldstandard
+
+## Templates
+
+- `assets/templates/owl-skeleton.ttl`, `shacl-skeleton.ttl`, `skos-skeleton.ttl`
+
+## Eval suite
+
+- `evals/evals.json` — 6 test cases (3 goldstandard-backed, 3 greenfield)
+- `evals/goldstandards/` — Manchester Pizza, W3C SOSA, ISO 3166 SKOS
+
+## Terminal state
+
+When both gates pass and the user accepts: hand over the validated `.ttl` plus `review.md`. The ontocraft workflow is complete.
