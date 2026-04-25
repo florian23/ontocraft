@@ -27,3 +27,6 @@ Thumbs.db
 .vscode/
 *.swp
 *~
+
+# Local archive of past eval iterations (not part of the published plugin)
+eval-archive/
