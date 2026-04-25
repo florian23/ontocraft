@@ -8,8 +8,8 @@
   "plugins": [
     {
       "name": "ontocraft",
-      "description": "Three chained skills for OWL/RDF/SHACL/SKOS work: designing → planning (Mermaid classDiagram + bite-sized tasks) → implementing (two-gate validation + reviewer agent). Methodology-driven (Ontology Development 101).",
-      "version": "0.3.0",
+      "description": "Three chained skills for OWL/RDF/SHACL/SKOS work: designing → planning (Mermaid classDiagram + 5-step [RGR]/[PLAIN] tasks) → implementing (three-gate validation: validate.py + run_tests.py goldstandard fixtures + reviewer agent). Methodology-driven (Ontology Development 101) with subagent-driven dispatch.",
+      "version": "0.4.0",
       "source": "./",
       "author": {
         "name": "Florian Thiemer",
