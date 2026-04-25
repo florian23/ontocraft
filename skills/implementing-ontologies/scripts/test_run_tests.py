@@ -359,3 +359,34 @@ ASK { :cow a :Animal }   # expected: true
     assert result.returncode == 1
     assert "inference-diff" in result.stdout.lower()
     assert "Mammal" in result.stdout
+
+
+def test_trivial_detector_skips_negative_assertions(tmp_path):
+    """ASK with expected: false is never trivial regardless of fixtures-only result."""
+    tbox = tmp_path / "tbox.ttl"
+    tbox.write_text("""\
+@prefix : <https://example.org/triv2/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+<https://example.org/triv2/> a owl:Ontology .
+:Pizza a owl:Class .
+:VegetarianPizza a owl:Class .
+""", encoding="utf-8")
+    tests_dir = tmp_path / "tests"
+    tests_dir.mkdir()
+    (tests_dir / "VegetarianPizza-fixtures.ttl").write_text("""\
+@prefix : <https://example.org/triv2/> .
+:bare a :Pizza .
+""", encoding="utf-8")
+    (tests_dir / "VegetarianPizza-asks.sparql").write_text("""\
+PREFIX : <https://example.org/triv2/>
+ASK { :bare a :VegetarianPizza }   # expected: false
+""", encoding="utf-8")
+
+    result = run_cli(["--class", "VegetarianPizza",
+                      "--tbox", str(tbox),
+                      "--tests-dir", str(tests_dir)])
+    # Test should PASS (exit 0) because :bare correctly does NOT classify as VegetarianPizza.
+    assert result.returncode == 0, result.stdout + result.stderr
+    # And no [WARN] trivial-detection should fire
+    assert "[WARN]" not in result.stdout, result.stdout
+    assert "trivial" not in result.stdout.lower(), result.stdout

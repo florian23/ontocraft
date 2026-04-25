@@ -114,7 +114,10 @@ def detect_trivial_asks(fixtures_path: Path, asks: list[Ask]) -> list[Ask]:
     trivial: list[Ask] = []
     for ask in asks:
         try:
-            if bool(fixtures_only.query(ask.query).askAnswer) == ask.expected:
+            # Only flag positive assertions that already pass without reasoning as trivial.
+            # Negative assertions (expected: false) testing absence-after-reasoning are
+            # never trivial — the fixtures-only state of false is the baseline, not evidence.
+            if ask.expected and bool(fixtures_only.query(ask.query).askAnswer):
                 trivial.append(ask)
         except Exception:
             # Query references something only in the tbox — definitely not trivial.
