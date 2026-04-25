@@ -97,6 +97,17 @@ Three steps to add an individual:
 
 **Important architectural choice:** keep T-Box (schema) and A-Box (instances) in separate files unless there's a clear reason not to. Mixing them complicates reuse and reasoning.
 
+### Box terminology — what's standard, what's contested
+
+Standard Description-Logic convention: **T-Box** (schema — classes, properties, hierarchies, restrictions), **A-Box** (instances — individuals and their property values), **R-Box** (property-level axioms — characteristics like transitive/symmetric, role hierarchies; often subsumed into the T-Box informally).
+
+Two newer **C-Box** usages exist and mean different things:
+
+- **Constraint Box** — SHACL shapes treated as a separate validation layer alongside T/A/R. Useful when distinguishing inference (T-Box, open world) from enforcement (constraints, closed world).
+- **Contextual Box** — provenance, time, location, confidence, validity conditions on assertions; gaining traction with RDF-Star + SHACL 1.2's `sh:reifierShape` ([Cagle 2024](https://ontologist.substack.com/p/a-box-t-box-r-box-c-box)).
+
+If the user mentions "C-Box", clarify which sense they intend (one question, multiple choice) before modeling.
+
 ## Common Tar-Pits — quick reference
 
 - **Class vs. instance confusion** — "Persian cat" subclass of `Cat` (it's a kind), or instance of `Breed` (it's a specific breed)? The right answer depends on whether the application talks *about* breeds or just *uses* them. If you'll have axioms whose subject is "Persian cat", it's an instance of Breed. If you'll have axioms about *all Persian cats*, it's a subclass of Cat.
