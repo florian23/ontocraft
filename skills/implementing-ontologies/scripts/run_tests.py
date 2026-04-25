@@ -122,6 +122,41 @@ def detect_trivial_asks(fixtures_path: Path, asks: list[Ask]) -> list[Ask]:
     return trivial
 
 
+_DL_AXIOM_QUERY = """\
+PREFIX owl: <http://www.w3.org/2002/07/owl#>
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+ASK {
+  <%s> owl:equivalentClass ?eq .
+  ?eq owl:intersectionOf/rdf:rest*/rdf:first ?expr .
+  { ?expr owl:allValuesFrom ?_ }
+  UNION
+  { ?expr owl:complementOf ?_ }
+}
+"""
+
+
+def detect_owlrl_gap(g: rdflib.Graph, class_iri: str) -> bool:
+    """Return True if class_iri's equivalence axiom uses constructs OWL-RL
+    handles only weakly: universal restrictions, complement.
+
+    Heuristic — false positives possible but acceptable; the INFO is advisory.
+    """
+    q = _DL_AXIOM_QUERY % class_iri
+    try:
+        return bool(g.query(q).askAnswer)
+    except Exception:
+        return False
+
+
+def _resolve_class_iri(g: rdflib.Graph, class_name: str) -> str | None:
+    """Find the IRI of a class given its local name. Returns None if not found."""
+    for s in g.subjects(rdflib.RDF.type, rdflib.OWL.Class):
+        s_str = str(s)
+        if s_str.endswith(f"/{class_name}") or s_str.endswith(f"#{class_name}"):
+            return s_str
+    return None
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="run_tests.py",
@@ -184,6 +219,11 @@ def run_class(class_name: str, tbox: Path, tests_dir: Path) -> int:
             print(f"  WARN-LINE line {t.line_no}: passes against fixtures-only — "
                   f"not a classification test")
     g = load_merged_graph(tbox, fixtures)
+    iri = _resolve_class_iri(g, class_name)
+    if iri and detect_owlrl_gap(g, iri):
+        print(f"[INFO] {class_name}: class axiom uses DL constructs that "
+              f"OWL-RL handles only weakly. If tests fail unexpectedly, "
+              f"verify with `robot reason --reasoner ELK` (Java required).")
     reason_in_place(g)
     results = evaluate_asks(g, asks)
     if all(r.passed for r in results):

@@ -206,3 +206,41 @@ ASK { :p1 a :Pizza }   # expected: true
     assert result.returncode == 0, result.stdout + result.stderr
     assert "[WARN]" in result.stdout
     assert "trivial" in result.stdout.lower()
+
+
+def test_owlrl_gap_detection_universal_restriction(tmp_path):
+    """Class with universal restriction in equivalentClass triggers INFO."""
+    tbox = tmp_path / "tbox.ttl"
+    tbox.write_text("""\
+@prefix : <https://example.org/gap/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+<https://example.org/gap/> a owl:Ontology .
+:Animal a owl:Class .
+:Plant a owl:Class .
+:eats a owl:ObjectProperty .
+:HerbivoreOnly a owl:Class ;
+    owl:equivalentClass [ a owl:Class ;
+        owl:intersectionOf (
+            :Animal
+            [ a owl:Restriction ;
+              owl:onProperty :eats ;
+              owl:allValuesFrom :Plant ]
+        ) ] .
+""", encoding="utf-8")
+    tests_dir = tmp_path / "tests"
+    tests_dir.mkdir()
+    (tests_dir / "HerbivoreOnly-fixtures.ttl").write_text("""\
+@prefix : <https://example.org/gap/> .
+:cow a :Animal .
+""", encoding="utf-8")
+    (tests_dir / "HerbivoreOnly-asks.sparql").write_text("""\
+PREFIX : <https://example.org/gap/>
+ASK { :cow a :HerbivoreOnly }   # expected: false
+""", encoding="utf-8")
+
+    result = run_cli(["--class", "HerbivoreOnly",
+                      "--tbox", str(tbox),
+                      "--tests-dir", str(tests_dir)])
+    assert "[INFO]" in result.stdout
+    assert "DL" in result.stdout or "ELK" in result.stdout
