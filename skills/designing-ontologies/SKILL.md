@@ -49,10 +49,11 @@ Create a TodoWrite task for each, complete in order:
 5. **Decide reuse mode** per candidate vocabulary: adopt / align / extend / reject (with reason)
 6. **Decide output flavor** — OWL DL / SHACL / SKOS / mix (architectural decision, not modeling order)
 7. **Box-architecture decision** — T-Box only, or T-Box + A-Box; if user mentions C-Box, clarify which sense (Constraint vs. Contextual; see `references/box-terminology.md`)
-8. **Write `design.md`** to `docs/ontologies/<name>/design.md` (user-preferred path overrides)
-9. **Self-review** the spec (see below)
-10. **User reviews** the spec
-11. **Invoke `planning-ontologies`** as terminal state
+8. **Determine feature-slug** — derive a kebab-case slug from the ontology name (e.g. `recipe-allergen`, `pizza-tdd-roundtrip`). If the name is ambiguous or too long, ask exactly one MC question: *"Kurzer Feature-Name für den Dateinamen? (kebab-case, z.B. `recipe-allergen` oder `pizza-tdd-roundtrip`)"*
+9. **Write `design.md`** to `docs/ontocraft/design/<YYYY-MM-DD>-<feature-slug>-design.md` (user-preferred path overrides)
+10. **Self-review** the spec (see below)
+11. **User reviews** the spec
+12. **Invoke `planning-ontologies`** as terminal state
 
 ## Process
 
@@ -123,7 +124,7 @@ Fix any issues inline. No need to re-review.
 
 After self-review:
 
-> "design.md geschrieben unter `<path>`. Bitte kurz drüberschauen. Wenn du grünes Licht gibst, rufe ich `planning-ontologies` auf, das macht den Modeling-Plan."
+> "design.md geschrieben unter `docs/ontocraft/design/<YYYY-MM-DD>-<feature-slug>-design.md`. Bitte kurz drüberschauen. Wenn du grünes Licht gibst, rufe ich `planning-ontologies` auf, das macht den Modeling-Plan."
 
 Wait for explicit approval before invoking planning-ontologies.
 

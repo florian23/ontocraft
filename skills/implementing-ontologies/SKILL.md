@@ -25,8 +25,8 @@ Each fix re-enters at validate.py because semantic edits often break syntax or c
 
 Create a TodoWrite task for each, complete in order:
 
-1. **Read `plan.md`** — confirm task list, file map, diagram
-2. **Read `design.md`** — re-anchor on CQs and reuse decisions
+1. **Read `plan.md`** — confirm task list, file map, diagram. Lives at `docs/ontocraft/plan/<YYYY-MM-DD>-<feature-slug>-plan.md`.
+2. **Read `design.md`** — re-anchor on CQs and reuse decisions. Lives at `docs/ontocraft/design/<YYYY-MM-DD>-<feature-slug>-design.md`.
 3. **Per task in plan.md, dispatch a fresh subagent** following the
    Superpowers `subagent-driven-development` pattern:
    - For `[RGR]` tasks: subagent walks Steps 1–5, reports DONE / DONE_WITH_CONCERNS / NEEDS_CONTEXT / BLOCKED
@@ -45,7 +45,7 @@ Create a TodoWrite task for each, complete in order:
 8. **Run Gate 3** — dispatch the ontology-reviewer agent (capable model)
 9. **Fix critical/important reviewer findings** — back to Gate 1, loop
 10. **Surface minor/nitpick reviewer findings** — to user, ask one decision at a time
-11. **Hand over** the validated artifact + `review.md`
+11. **Hand over** the validated artifact + `review.md` (written to `docs/ontocraft/review/<YYYY-MM-DD>-<feature-slug>-review.md`, sharing the same date+slug as the design/plan)
 
 ## Validation Harness — Three Gates, One Loop
 
@@ -177,4 +177,4 @@ SKILL.md Z. 87-100 for the meta-pattern.
 
 ## Terminal state
 
-When both gates pass and the user accepts: hand over the validated `.ttl` plus `review.md`. The ontocraft workflow is complete.
+When both gates pass and the user accepts: hand over the validated `.ttl` plus `review.md` (at `docs/ontocraft/review/<YYYY-MM-DD>-<feature-slug>-review.md`). The ontocraft workflow is complete.

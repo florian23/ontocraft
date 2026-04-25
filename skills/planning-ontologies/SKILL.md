@@ -21,7 +21,7 @@ Do NOT invoke `implementing-ontologies` or write any Turtle until `plan.md` is w
 
 Create a TodoWrite task for each, complete in order:
 
-1. **Read `design.md`** — load CQs, reuse decisions, output flavor
+1. **Read `design.md`** — load CQs, reuse decisions, output flavor. The file lives at `docs/ontocraft/design/<YYYY-MM-DD>-<feature-slug>-design.md`; the plan will inherit the same `<YYYY-MM-DD>-<feature-slug>` prefix.
 2. **Class-count check** — count top-level classes in `design.md`.
    - If ≤ 14: proceed with single plan.md
    - If 15–19: surface to user — *"Die Ontologie hat N Klassen. Soll ich aufteilen in Sub-Ontologien (z.B. core / extensions / application-layer), jede mit eigenem Plan? Eine zusammenhängende, eng-gekoppelte Domäne kann auch monolithisch bleiben."* — wait for user choice
@@ -31,7 +31,7 @@ Create a TodoWrite task for each, complete in order:
 3. **Map files** — which `.ttl` files will exist (T-Box, A-Box, SHACL shapes, SKOS scheme), what goes where
 4. **Draw the high-level class diagram** — Mermaid `classDiagram` with top-level classes + main relations + cardinalities
 5. **Decompose into bite-sized modeling tasks** — each 2–10 minutes of modeling work, each citing the CQ it serves
-6. **Write `plan.md`** to `docs/ontologies/<name>/plan.md`
+6. **Write `plan.md`** to `docs/ontocraft/plan/<YYYY-MM-DD>-<feature-slug>-plan.md`
 7. **Self-review** the plan against the design
 8. **User reviews** the plan
 9. **Invoke `implementing-ontologies`** as terminal state
@@ -49,7 +49,7 @@ Create a TodoWrite task for each, complete in order:
 
 **Output flavor:** [from design.md]
 
-**Source spec:** `<path>/design.md`
+**Source spec:** `docs/ontocraft/design/<YYYY-MM-DD>-<feature-slug>-design.md`
 
 ---
 
@@ -156,7 +156,7 @@ Fix any issues inline. No need to re-review.
 
 ## User Review Gate
 
-> "plan.md geschrieben unter `<path>`. Bitte den Mermaid-Diagramm + Task-Liste durchgehen. Wenn du grünes Licht gibst, rufe ich `implementing-ontologies` auf, das schreibt das Turtle und fährt die Validierung."
+> "plan.md geschrieben unter `docs/ontocraft/plan/<YYYY-MM-DD>-<feature-slug>-plan.md`. Bitte den Mermaid-Diagramm + Task-Liste durchgehen. Wenn du grünes Licht gibst, rufe ich `implementing-ontologies` auf, das schreibt das Turtle und fährt die Validierung."
 
 Wait for explicit approval.
 
