@@ -177,3 +177,32 @@ ASK {{ :{name.lower()}1 a :{name} }}   # expected: true
     assert result.returncode == 0, result.stdout + result.stderr
     for name in ("A", "B", "C"):
         assert name in result.stdout
+
+
+def test_trivial_assertion_detection(tmp_path):
+    """ASK that passes against fixtures-only is flagged as trivial."""
+    tbox = tmp_path / "tbox.ttl"
+    tbox.write_text("""\
+@prefix : <https://example.org/triv/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+<https://example.org/triv/> a owl:Ontology .
+:Pizza a owl:Class .
+""", encoding="utf-8")
+    tests_dir = tmp_path / "tests"
+    tests_dir.mkdir()
+    (tests_dir / "Pizza-fixtures.ttl").write_text("""\
+@prefix : <https://example.org/triv/> .
+:p1 a :Pizza .
+""", encoding="utf-8")
+    # ASK that's directly satisfied by the fixture — no inference needed.
+    (tests_dir / "Pizza-asks.sparql").write_text("""\
+PREFIX : <https://example.org/triv/>
+ASK { :p1 a :Pizza }   # expected: true
+""", encoding="utf-8")
+
+    result = run_cli(["--class", "Pizza",
+                      "--tbox", str(tbox),
+                      "--tests-dir", str(tests_dir)])
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "[WARN]" in result.stdout
+    assert "trivial" in result.stdout.lower()

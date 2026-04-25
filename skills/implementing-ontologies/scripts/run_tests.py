@@ -101,6 +101,27 @@ def evaluate_asks(g: rdflib.Graph, asks: list[Ask]) -> list[AskResult]:
     return results
 
 
+def detect_trivial_asks(fixtures_path: Path, asks: list[Ask]) -> list[Ask]:
+    """Return the subset of ASKs that already pass against fixtures alone.
+
+    These assertions test fixture content, not classification — they prove
+    nothing about the ontology under test. Caller surfaces them as a WARN
+    but does not fail the run; an over-zealous trivial detector would block
+    legitimate sanity checks.
+    """
+    fixtures_only = rdflib.Graph()
+    fixtures_only.parse(str(fixtures_path), format="turtle")
+    trivial: list[Ask] = []
+    for ask in asks:
+        try:
+            if bool(fixtures_only.query(ask.query).askAnswer) == ask.expected:
+                trivial.append(ask)
+        except Exception:
+            # Query references something only in the tbox — definitely not trivial.
+            continue
+    return trivial
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="run_tests.py",
@@ -155,9 +176,15 @@ def run_class(class_name: str, tbox: Path, tests_dir: Path) -> int:
     if not fixtures.exists() or not asks_file.exists():
         print(f"[ERROR] Missing fixture or asks file for class {class_name}")
         return 2
+    asks = parse_asks(asks_file)
+    trivial = detect_trivial_asks(fixtures, asks)
+    if trivial:
+        print(f"[WARN] {class_name}  {len(trivial)} trivial assertion(s) detected:")
+        for t in trivial:
+            print(f"  WARN-LINE line {t.line_no}: passes against fixtures-only — "
+                  f"not a classification test")
     g = load_merged_graph(tbox, fixtures)
     reason_in_place(g)
-    asks = parse_asks(asks_file)
     results = evaluate_asks(g, asks)
     if all(r.passed for r in results):
         print(_format_green(class_name, results))
