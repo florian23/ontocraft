@@ -1,0 +1,14 @@
+@prefix : <https://example.org/pizza-tests/> .
+@prefix pizza: <http://www.co-ode.org/ontologies/pizza/pizza.owl#> .
+
+# Each test individual must classify exactly as listed below after reasoning.
+# `run_tests.py` checks expected ⊆ actual (missing triples → fail).
+# Extra inferred triples are not flagged (over-inference is normal in OWL-RL closure).
+
+:margherita_test a pizza:Pizza, pizza:VegetarianPizza .
+:tomato_test a pizza:TomatoTopping .
+:mozzarella_test a pizza:MozzarellaTopping .
+
+:salami_test a pizza:Pizza .
+:bare_test a pizza:Pizza .
+:hawaiian_test a pizza:Pizza .
