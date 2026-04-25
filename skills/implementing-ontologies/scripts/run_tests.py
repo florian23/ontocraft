@@ -12,6 +12,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 import rdflib
+import owlrl
 
 
 def load_merged_graph(tbox_path: Path, fixtures_path: Path) -> rdflib.Graph:
@@ -70,6 +71,34 @@ def parse_asks(asks_path: Path) -> list[Ask]:
             full_query = "\n".join(prefix_lines + [query_body])
             asks.append(Ask(query=full_query, expected=expected, line_no=i))
     return asks
+
+
+@dataclass(frozen=True)
+class AskResult:
+    ask: Ask
+    actual: bool
+    passed: bool
+
+
+def reason_in_place(g: rdflib.Graph) -> None:
+    """Apply OWL-RL semantics to the graph in place.
+
+    The OWL-RL profile is intentionally limited: defined classes via
+    `owl:equivalentClass` + `owl:intersectionOf` + `someValuesFrom` are
+    classified, but constructs requiring full DL reasoning are not. Tasks
+    later in this plan add detection for cases where a class definition
+    crosses that boundary.
+    """
+    owlrl.DeductiveClosure(owlrl.OWLRL_Semantics).expand(g)
+
+
+def evaluate_asks(g: rdflib.Graph, asks: list[Ask]) -> list[AskResult]:
+    """Run each ASK against g, compare to expected, return results."""
+    results: list[AskResult] = []
+    for ask in asks:
+        actual = bool(g.query(ask.query).askAnswer)
+        results.append(AskResult(ask=ask, actual=actual, passed=actual == ask.expected))
+    return results
 
 
 def build_parser() -> argparse.ArgumentParser:

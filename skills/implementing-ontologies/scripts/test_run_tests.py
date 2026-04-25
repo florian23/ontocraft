@@ -65,3 +65,16 @@ def test_parse_asks_rejects_missing_expected_marker(tmp_path):
         assert False, "should have raised"
     except ValueError as e:
         assert "expected" in str(e).lower()
+
+
+def test_evaluate_ask_baseline_passes():
+    """Baseline ASKs (no inference required) evaluate correctly."""
+    from run_tests import load_merged_graph, parse_asks, evaluate_asks, reason_in_place
+    g = load_merged_graph(
+        FIXTURES_DIR / "mini-tbox.ttl",
+        FIXTURES_DIR / "MiniClass-fixtures.ttl",
+    )
+    reason_in_place(g)
+    asks = parse_asks(FIXTURES_DIR / "MiniClass-asks.sparql")
+    results = evaluate_asks(g, asks)
+    assert all(r.passed for r in results), [r for r in results if not r.passed]
