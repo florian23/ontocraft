@@ -166,14 +166,33 @@ def run_class(class_name: str, tbox: Path, tests_dir: Path) -> int:
     return 1
 
 
+def discover_classes(tests_dir: Path) -> list[str]:
+    """Return class names discovered from <name>-asks.sparql files."""
+    return sorted(p.stem.removesuffix("-asks") for p in tests_dir.glob("*-asks.sparql"))
+
+
+def run_all(tbox: Path, tests_dir: Path) -> int:
+    """Run every class in tests_dir. Returns 0 if all GREEN, 1 if any RED."""
+    classes = discover_classes(tests_dir)
+    if not classes:
+        print(f"[WARN] No classes discovered in {tests_dir}")
+        return 0
+    any_red = False
+    for class_name in classes:
+        rc = run_class(class_name, tbox, tests_dir)
+        if rc != 0:
+            any_red = True
+    return 1 if any_red else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     tbox, tests_dir = _resolve_paths(args)
     if args.class_name:
         return run_class(args.class_name, tbox, tests_dir)
-    # --all wired in next task
-    print("[ERROR] --all not yet implemented")
+    if args.all:
+        return run_all(tbox, tests_dir)
     return 2
 
 

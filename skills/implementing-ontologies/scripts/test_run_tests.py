@@ -150,3 +150,30 @@ ASK { :cow a :Vegetarian }   # expected: true
                       "--tests-dir", str(tests_dir)])
     assert result.returncode in (0, 1), result.stdout + result.stderr
     assert "Vegetarian" in result.stdout
+
+
+def test_all_runs_every_class_in_tests_dir(tmp_path):
+    """--all discovers every <class>-asks.sparql and runs them."""
+    tbox = tmp_path / "tbox.ttl"
+    tbox.write_text("""\
+@prefix : <https://example.org/all/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+<https://example.org/all/> a owl:Ontology .
+:A a owl:Class . :B a owl:Class . :C a owl:Class .
+""", encoding="utf-8")
+    tests_dir = tmp_path / "tests"
+    tests_dir.mkdir()
+    for name in ("A", "B", "C"):
+        (tests_dir / f"{name}-fixtures.ttl").write_text(f"""\
+@prefix : <https://example.org/all/> .
+:{name.lower()}1 a :{name} .
+""", encoding="utf-8")
+        (tests_dir / f"{name}-asks.sparql").write_text(f"""\
+PREFIX : <https://example.org/all/>
+ASK {{ :{name.lower()}1 a :{name} }}   # expected: true
+""", encoding="utf-8")
+
+    result = run_cli(["--all", "--tbox", str(tbox), "--tests-dir", str(tests_dir)])
+    assert result.returncode == 0, result.stdout + result.stderr
+    for name in ("A", "B", "C"):
+        assert name in result.stdout
