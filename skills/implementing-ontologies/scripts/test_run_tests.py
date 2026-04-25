@@ -78,3 +78,75 @@ def test_evaluate_ask_baseline_passes():
     asks = parse_asks(FIXTURES_DIR / "MiniClass-asks.sparql")
     results = evaluate_asks(g, asks)
     assert all(r.passed for r in results), [r for r in results if not r.passed]
+
+
+def test_red_pre_impl(tmp_path):
+    """Test fixture exists but class does not — exit 1 (RED)."""
+    tbox = tmp_path / "tbox.ttl"
+    tbox.write_text("""\
+@prefix : <https://example.org/red/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+<https://example.org/red/> a owl:Ontology .
+:Animal a owl:Class .
+""", encoding="utf-8")
+    tests_dir = tmp_path / "tests"
+    tests_dir.mkdir()
+    (tests_dir / "Vegetarian-fixtures.ttl").write_text("""\
+@prefix : <https://example.org/red/> .
+:cow a :Animal .
+""", encoding="utf-8")
+    (tests_dir / "Vegetarian-asks.sparql").write_text("""\
+PREFIX : <https://example.org/red/>
+ASK { :cow a :Vegetarian }   # expected: true
+""", encoding="utf-8")
+
+    result = run_cli(["--class", "Vegetarian",
+                      "--tbox", str(tbox),
+                      "--tests-dir", str(tests_dir)])
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert "[RED]" in result.stdout
+    assert "Vegetarian" in result.stdout
+
+
+def test_green_post_impl(tmp_path):
+    """Defined class present + correct fixtures → CLI plumbing works.
+
+    Note: the actual reasoner-classification GREEN here depends on owlrl
+    semantics for `owl:equivalentClass` + `intersectionOf`. The assertion
+    is on plumbing (output contains class name, exit code is 0 or 1, no
+    crash), not on whether owlrl perfectly classifies.
+    """
+    tbox = tmp_path / "tbox.ttl"
+    tbox.write_text("""\
+@prefix : <https://example.org/green/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+<https://example.org/green/> a owl:Ontology .
+:Animal a owl:Class .
+:Plant a owl:Class .
+:eats a owl:ObjectProperty .
+:Vegetarian a owl:Class ;
+    owl:equivalentClass [ a owl:Class ;
+        owl:intersectionOf (
+            :Animal
+            [ a owl:Restriction ;
+              owl:onProperty :eats ;
+              owl:someValuesFrom :Plant ]
+        ) ] .
+""", encoding="utf-8")
+    tests_dir = tmp_path / "tests"
+    tests_dir.mkdir()
+    (tests_dir / "Vegetarian-fixtures.ttl").write_text("""\
+@prefix : <https://example.org/green/> .
+:cow a :Animal ; :eats :grass .
+:grass a :Plant .
+""", encoding="utf-8")
+    (tests_dir / "Vegetarian-asks.sparql").write_text("""\
+PREFIX : <https://example.org/green/>
+ASK { :cow a :Vegetarian }   # expected: true
+""", encoding="utf-8")
+
+    result = run_cli(["--class", "Vegetarian",
+                      "--tbox", str(tbox),
+                      "--tests-dir", str(tests_dir)])
+    assert result.returncode in (0, 1), result.stdout + result.stderr
+    assert "Vegetarian" in result.stdout

@@ -118,12 +118,63 @@ def build_parser() -> argparse.ArgumentParser:
     return p
 
 
+def _resolve_paths(args: argparse.Namespace) -> tuple[Path, Path]:
+    """Resolve tbox + tests-dir paths. v1 requires both explicitly."""
+    if not args.tbox:
+        raise SystemExit("[ERROR] --tbox is required")
+    if not args.tests_dir:
+        raise SystemExit("[ERROR] --tests-dir is required")
+    return Path(args.tbox), Path(args.tests_dir)
+
+
+def _format_red(class_name: str, results: list[AskResult]) -> str:
+    n_pass = sum(1 for r in results if r.passed)
+    n_fail = len(results) - n_pass
+    lines = [f"[RED] {class_name}  {len(results)} fixtures, "
+             f"{n_pass} PASS, {n_fail} FAIL"]
+    for r in results:
+        if r.passed:
+            continue
+        last_line = r.ask.query.splitlines()[-1].strip()
+        lines.append(
+            f"  FAIL {last_line}  "
+            f"expected={str(r.ask.expected).lower()}  "
+            f"actual={str(r.actual).lower()}"
+        )
+    return "\n".join(lines)
+
+
+def _format_green(class_name: str, results: list[AskResult]) -> str:
+    return f"[GREEN] {class_name}  {len(results)}/{len(results)} PASS"
+
+
+def run_class(class_name: str, tbox: Path, tests_dir: Path) -> int:
+    """Run all assertions for one class. Returns the desired exit code."""
+    fixtures = tests_dir / f"{class_name}-fixtures.ttl"
+    asks_file = tests_dir / f"{class_name}-asks.sparql"
+    if not fixtures.exists() or not asks_file.exists():
+        print(f"[ERROR] Missing fixture or asks file for class {class_name}")
+        return 2
+    g = load_merged_graph(tbox, fixtures)
+    reason_in_place(g)
+    asks = parse_asks(asks_file)
+    results = evaluate_asks(g, asks)
+    if all(r.passed for r in results):
+        print(_format_green(class_name, results))
+        return 0
+    print(_format_red(class_name, results))
+    return 1
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
-    # Stub — implementation grows across subsequent tasks.
-    print(f"[STUB] would run: class={args.class_name} all={args.all}")
-    return 0
+    tbox, tests_dir = _resolve_paths(args)
+    if args.class_name:
+        return run_class(args.class_name, tbox, tests_dir)
+    # --all wired in next task
+    print("[ERROR] --all not yet implemented")
+    return 2
 
 
 if __name__ == "__main__":
