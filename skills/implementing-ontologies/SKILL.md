@@ -27,13 +27,25 @@ Create a TodoWrite task for each, complete in order:
 
 1. **Read `plan.md`** — confirm task list, file map, diagram
 2. **Read `design.md`** — re-anchor on CQs and reuse decisions
-3. **Execute tasks sequentially** — write Turtle one task at a time, file-by-file
-4. **Run Gate 1** — `validate.py` after each meaningful chunk
+3. **Per task in plan.md, dispatch a fresh subagent** following the
+   Superpowers `subagent-driven-development` pattern:
+   - For `[RGR]` tasks: subagent walks Steps 1–5, reports DONE / DONE_WITH_CONCERNS / NEEDS_CONTEXT / BLOCKED
+   - For `[PLAIN]` tasks: subagent walks the bite-sized steps
+   - Model tier is chosen by the orchestrator at dispatch time based on
+     `references/model-dispatch.md` (cheap / standard / capable)
+   - On `BLOCKED` due to insufficient reasoning: re-dispatch one tier up
+     before assuming plan or task is wrong (per
+     `subagent-driven-development` SKILL.md Z. 113-114)
+   - On `DONE_WITH_CONCERNS`: stop, surface concern to user one-question-per-turn:
+     *"Klasse X hat folgenden Konzern: <…>. (a) Test fixen / (b) plan.md anpassen / (c) Klasse skippen"*
+4. **Run Gate 1** — `validate.py` after each meaningful chunk (typically every 3–5 tasks)
 5. **Fix Gate 1 issues silently** — re-run until clean
-6. **Run Gate 2** — dispatch the ontology-reviewer agent
-7. **Fix critical/important reviewer findings** — back to Gate 1, loop
-8. **Surface minor/nitpick reviewer findings** — to user, ask one decision at a time
-9. **Hand over** the validated artifact + `review.md`
+6. **Run Gate 2** — `run_tests.py --all` once Gate 1 is clean
+7. **Fix Gate 2 regressions** — typically a refactor in a later class broke an earlier class's assertion. Loop back to Gate 1.
+8. **Run Gate 3** — dispatch the ontology-reviewer agent (capable model)
+9. **Fix critical/important reviewer findings** — back to Gate 1, loop
+10. **Surface minor/nitpick reviewer findings** — to user, ask one decision at a time
+11. **Hand over** the validated artifact + `review.md`
 
 ## Validation Harness — Three Gates, One Loop
 
