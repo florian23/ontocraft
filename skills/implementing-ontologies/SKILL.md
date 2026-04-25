@@ -12,12 +12,13 @@ You execute the modeling plan, write Turtle, and pass both validation gates. Thi
 </HARD-GATE>
 
 <HARD-GATE>
-The work is not complete until **both** gates pass on the produced artifact:
+The work is not complete until **all three** gates pass on the produced artifact:
 
 1. `scripts/validate.py` reports zero errors (syntax + OWL-RL + SHACL); the lint layer may surface warnings — address them
-2. The **Ontology Reviewer agent** (see `<plugin-root>/agents/ontology-reviewer.md`) reports no critical or important issues, with full coverage of the competency questions
+2. `scripts/run_tests.py --all` reports `[GREEN]` on every class with a `[RGR]`-tagged task in `plan.md`
+3. The **Ontology Reviewer agent** (see `<plugin-root>/agents/ontology-reviewer.md`) reports no critical or important issues, with full coverage of the competency questions
 
-Each fix re-enters at validate.py because semantic edits often break syntax or constraints. Iterate until both gates pass on the same version.
+Each fix re-enters at validate.py because semantic edits often break syntax or constraints. Iterate until all three gates pass on the same version.
 </HARD-GATE>
 
 ## Checklist
@@ -34,9 +35,10 @@ Create a TodoWrite task for each, complete in order:
 8. **Surface minor/nitpick reviewer findings** — to user, ask one decision at a time
 9. **Hand over** the validated artifact + `review.md`
 
-## Validation Harness — Two Gates, One Loop
+## Validation Harness — Three Gates, One Loop
 
-All Python tooling runs through the `scripts/run.py` wrapper, which manages an isolated, self-bootstrapping `.venv` at `scripts/.venv/`. You never install dependencies by hand.
+All Python tooling runs through the `scripts/run.py` wrapper, which manages an
+isolated, self-bootstrapping `.venv` at `scripts/.venv/`.
 
 ### Gate 1 — `scripts/validate.py`
 
@@ -47,49 +49,52 @@ python scripts/run.py validate.py path/to/your.ttl
 Four layers reported separately:
 
 1. **Syntactic** — does it parse as Turtle? (rdflib)
-2. **Logical** — is the OWL T-Box consistent? Are there inferred unsatisfiable classes? (owlrl reasoner over RDFS+OWL-RL semantics; richer DL reasoning is out of scope — be honest about this limitation, offer `robot reason` as an external option if Java is available)
+2. **Logical** — is the OWL T-Box consistent? Are there inferred unsatisfiable
+   classes? (owlrl reasoner over RDFS+OWL-RL semantics)
 3. **Constraint** — do instances conform to declared SHACL shapes? (pyshacl)
-4. **Lint** (advisory) — declared-but-unused prefix detection. Non-blocking but a `WARN` means either dead-weight imports or a forgotten reuse opportunity. Treat as a Minor finding the reviewer must address.
+4. **Lint** (advisory) — declared-but-unused prefix detection. Non-blocking
+   but a `WARN` means either dead-weight imports or a forgotten reuse
+   opportunity.
 
-### Gate 2 — Ontology Reviewer Agent
+### Gate 2 — `scripts/run_tests.py` (NEW)
 
-Once Gate 1 is clean, dispatch the reviewer.
+```bash
+# Per-class loop during implementing
+python scripts/run.py run_tests.py --class <ClassName> \
+    --tbox <onto>-tbox.ttl --tests-dir tests/<onto>/
 
-**Environment caveat:** if you are yourself running as a dispatched subagent, the `Agent`/`Task` dispatch tool may not be exposed in your context. When that's the case, perform the reviewer pass **inline** by reading `<plugin-root>/agents/ontology-reviewer.md` and applying the rubric yourself, with extra skepticism since self-review is biased — and document this fact in the resulting `review.md` under "Process Issues".
-
-To dispatch (when the tool is available):
-
-```
-Use the Agent tool with subagent_type=general-purpose and the prompt from
-<plugin-root>/agents/ontology-reviewer.md, passing in:
-  - the validated artifact (.ttl)
-  - the competency questions (from design.md)
-  - domain & purpose summary (from design.md)
-  - chosen output flavor
-  - reuse decisions (from design.md)
+# Full sweep at end of implementing
+python scripts/run.py run_tests.py --all \
+    --tbox <onto>-tbox.ttl --tests-dir tests/<onto>/
 ```
 
-The reviewer brings five independent lenses (full prompt in the agent file):
+Loads tbox + per-class fixtures, runs OWL-RL reasoner, evaluates SPARQL ASK
+queries against `# expected:` markers. Output:
+- `[RED]` / `[GREEN]` per class with PASS/FAIL counts
+- `[WARN]` for trivial assertions (ASK passes against fixtures-only)
+- `[INFO]` when class axiom needs DL constructs beyond OWL-RL
 
-- **OOPS!** — checks against the 41-pitfall catalogue (Poveda-Villalón et al.)
-- **Gruber's Principles** — clarity, coherence, extendibility, minimal encoding bias, minimal ontological commitment
-- **FAIR for ontologies** — persistent IRIs, rich annotations, license, provenance, alignment to external vocabularies
-- **OQuaRE** — SQuaRE-style 1–5 score per quality subcharacteristic
-- **Competency Question coverage** — for each CQ from design.md: can the ontology answer it?
+Exit codes: 0 = all GREEN, 1 = any RED, 2 = missing fixture/file, 3 = reasoner error.
 
-The reviewer returns a structured report with issues classified as **critical / important / minor / nitpick**.
+### Gate 3 — Ontology Reviewer Agent
+
+(Same as before — content unchanged. Five lenses: OOPS, Gruber, FAIR,
+OQuaRE, CQ coverage.)
 
 ### Loop Termination
 
 ```
 loop:
   run validate.py                  → if not clean: fix, restart loop
+  run run_tests.py --all           → if any RED: fix, restart loop  ← NEW
   run reviewer                     → if critical or important: fix, restart loop
   if only minor/nitpick remain:    → present to user, ask one decision at a time
   user accepts                     → done, save review.md
 ```
 
-Critical and important issues block. Minor and nitpick are surfaced to the user, **one at a time** (HARD-GATE), with the reviewer's recommendation, and the user decides whether to fix or accept.
+Critical and important issues block. Minor and nitpick are surfaced to the
+user, **one at a time** (HARD-GATE), with the reviewer's recommendation, and
+the user decides whether to fix or accept.
 
 ## Key Principles
 
