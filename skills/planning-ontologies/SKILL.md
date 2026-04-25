@@ -22,13 +22,19 @@ Do NOT invoke `implementing-ontologies` or write any Turtle until `plan.md` is w
 Create a TodoWrite task for each, complete in order:
 
 1. **Read `design.md`** — load CQs, reuse decisions, output flavor
-2. **Map files** — which `.ttl` files will exist (T-Box, A-Box, SHACL shapes, SKOS scheme), what goes where
-3. **Draw the high-level class diagram** — Mermaid `classDiagram` with top-level classes + main relations + cardinalities
-4. **Decompose into bite-sized modeling tasks** — each 2–10 minutes of modeling work, each citing the CQ it serves
-5. **Write `plan.md`** to `docs/ontologies/<name>/plan.md`
-6. **Self-review** the plan against the design
-7. **User reviews** the plan
-8. **Invoke `implementing-ontologies`** as terminal state
+2. **Class-count check** — count top-level classes in `design.md`.
+   - If ≤ 14: proceed with single plan.md
+   - If 15–19: surface to user — *"Die Ontologie hat N Klassen. Soll ich aufteilen in Sub-Ontologien (z.B. core / extensions / application-layer), jede mit eigenem Plan? Eine zusammenhängende, eng-gekoppelte Domäne kann auch monolithisch bleiben."* — wait for user choice
+   - If ≥ 20: proactively recommend decomposition; user can override
+
+   When decomposing: each sub-ontology is its own `design.md → plan.md → impl` cycle. Inter-ontology relationships use `owl:imports`, declared during the design phase of the dependent sub-ontology.
+3. **Map files** — which `.ttl` files will exist (T-Box, A-Box, SHACL shapes, SKOS scheme), what goes where
+4. **Draw the high-level class diagram** — Mermaid `classDiagram` with top-level classes + main relations + cardinalities
+5. **Decompose into bite-sized modeling tasks** — each 2–10 minutes of modeling work, each citing the CQ it serves
+6. **Write `plan.md`** to `docs/ontologies/<name>/plan.md`
+7. **Self-review** the plan against the design
+8. **User reviews** the plan
+9. **Invoke `implementing-ontologies`** as terminal state
 
 ## plan.md structure
 
