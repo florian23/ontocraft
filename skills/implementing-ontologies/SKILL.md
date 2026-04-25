@@ -78,8 +78,31 @@ Exit codes: 0 = all GREEN, 1 = any RED, 2 = missing fixture/file, 3 = reasoner e
 
 ### Gate 3 — Ontology Reviewer Agent
 
-(Same as before — content unchanged. Five lenses: OOPS, Gruber, FAIR,
-OQuaRE, CQ coverage.)
+Once Gate 1 + Gate 2 are clean, dispatch the reviewer.
+
+**Environment caveat:** if you are yourself running as a dispatched subagent, the `Agent`/`Task` dispatch tool may not be exposed in your context. When that's the case, perform the reviewer pass **inline** by reading `<plugin-root>/agents/ontology-reviewer.md` and applying the rubric yourself, with extra skepticism since self-review is biased — and document this fact in the resulting `review.md` under "Process Issues".
+
+To dispatch (when the tool is available):
+
+```
+Use the Agent tool with subagent_type=general-purpose and the prompt from
+<plugin-root>/agents/ontology-reviewer.md, passing in:
+  - the validated artifact (.ttl)
+  - the competency questions (from design.md)
+  - domain & purpose summary (from design.md)
+  - chosen output flavor
+  - reuse decisions (from design.md)
+```
+
+The reviewer brings five independent lenses (full prompt in the agent file):
+
+- **OOPS!** — checks against the 41-pitfall catalogue (Poveda-Villalón et al.)
+- **Gruber's Principles** — clarity, coherence, extendibility, minimal encoding bias, minimal ontological commitment
+- **FAIR for ontologies** — persistent IRIs, rich annotations, license, provenance, alignment to external vocabularies
+- **OQuaRE** — SQuaRE-style 1–5 score per quality subcharacteristic
+- **Competency Question coverage** — for each CQ from design.md: can the ontology answer it?
+
+The reviewer returns a structured report with issues classified as **critical / important / minor / nitpick**.
 
 ### Loop Termination
 
