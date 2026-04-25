@@ -325,3 +325,37 @@ ASK { :c1 a :A }   # expected: true
     rc = run_cli(["--all", "--tbox", str(tbox),
                   "--tests-dir", str(tests_dir)]).returncode
     assert rc == 1
+
+
+def test_inference_diff_detects_wrong_equivalence(tmp_path):
+    """When expected-inferred mismatches actual, exit RED."""
+    tbox = tmp_path / "tbox.ttl"
+    tbox.write_text("""\
+@prefix : <https://example.org/diff/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+<https://example.org/diff/> a owl:Ontology .
+:Animal a owl:Class .
+""", encoding="utf-8")
+    tests_dir = tmp_path / "tests"
+    tests_dir.mkdir()
+    (tests_dir / "Animal-fixtures.ttl").write_text("""\
+@prefix : <https://example.org/diff/> .
+:cow a :Animal .
+""", encoding="utf-8")
+    (tests_dir / "Animal-asks.sparql").write_text("""\
+PREFIX : <https://example.org/diff/>
+ASK { :cow a :Animal }   # expected: true
+""", encoding="utf-8")
+    # Expected-inferred says :cow should also be a :Mammal — but the tbox
+    # contains no axiom that infers it. Diff non-empty → RED.
+    (tests_dir / "Animal-expected.ttl").write_text("""\
+@prefix : <https://example.org/diff/> .
+:cow a :Animal, :Mammal .
+""", encoding="utf-8")
+
+    result = run_cli(["--class", "Animal",
+                      "--tbox", str(tbox),
+                      "--tests-dir", str(tests_dir)])
+    assert result.returncode == 1
+    assert "inference-diff" in result.stdout.lower()
+    assert "Mammal" in result.stdout

@@ -183,6 +183,31 @@ def _resolve_paths(args: argparse.Namespace) -> tuple[Path, Path]:
     return Path(args.tbox), Path(args.tests_dir)
 
 
+def diff_inferred(actual: rdflib.Graph, expected: rdflib.Graph) -> list[str]:
+    """Return human-readable diff of triples present in expected but not in actual.
+
+    The diff is **directional**: expected ⊆ actual is the success criterion.
+    Extra triples in actual (over-inference) are not flagged here — they often
+    arise from OWL-RL closure and are normal.
+    """
+    actual_triples = set(actual)
+    missing: list[str] = []
+    for s, p, o in expected:
+        if (s, p, o) not in actual_triples:
+            missing.append(f"  - {_pp(s)} {_pp(p)} {_pp(o)} .")
+    return missing
+
+
+def _pp(node) -> str:
+    """Pretty-print an rdflib node as compact form."""
+    if isinstance(node, rdflib.URIRef):
+        s = str(node)
+        if "#" in s:
+            return f":{s.rsplit('#', 1)[1]}"
+        return f":{s.rsplit('/', 1)[-1]}"
+    return str(node)
+
+
 def _format_red(class_name: str, results: list[AskResult]) -> str:
     n_pass = sum(1 for r in results if r.passed)
     n_fail = len(results) - n_pass
@@ -208,6 +233,7 @@ def run_class(class_name: str, tbox: Path, tests_dir: Path) -> int:
     """Run all assertions for one class. Returns the desired exit code."""
     fixtures = tests_dir / f"{class_name}-fixtures.ttl"
     asks_file = tests_dir / f"{class_name}-asks.sparql"
+    expected_file = tests_dir / f"{class_name}-expected.ttl"
     if not fixtures.exists() or not asks_file.exists():
         print(f"[ERROR] Missing fixture or asks file for class {class_name}")
         return 2
@@ -230,11 +256,26 @@ def run_class(class_name: str, tbox: Path, tests_dir: Path) -> int:
         print(f"[ERROR] {class_name}: reasoner failed: {type(e).__name__}: {e}")
         return 3
     results = evaluate_asks(g, asks)
-    if all(r.passed for r in results):
-        print(_format_green(class_name, results))
-        return 0
-    print(_format_red(class_name, results))
-    return 1
+    asks_failed = not all(r.passed for r in results)
+
+    diff_failed = False
+    if expected_file.exists():
+        expected_g = rdflib.Graph()
+        expected_g.parse(str(expected_file), format="turtle")
+        missing = diff_inferred(g, expected_g)
+        if missing:
+            diff_failed = True
+            print(f"[RED-inference-diff] {class_name}  "
+                  f"{len(missing)} expected triple(s) NOT inferred:")
+            for line in missing:
+                print(line)
+
+    if asks_failed or diff_failed:
+        if asks_failed:
+            print(_format_red(class_name, results))
+        return 1
+    print(_format_green(class_name, results))
+    return 0
 
 
 def discover_classes(tests_dir: Path) -> list[str]:
