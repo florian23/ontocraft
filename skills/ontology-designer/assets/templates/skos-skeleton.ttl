@@ -1,0 +1,67 @@
+# SKOS controlled vocabulary skeleton (Turtle)
+# For thesauri, classification schemes, code lists.
+# Concepts are INDIVIDUALS (a skos:Concept), not OWL classes.
+
+@prefix : <https://example.org/myvocab/> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+#################################################################
+# Concept scheme metadata
+#################################################################
+
+:scheme a skos:ConceptScheme ;
+    dcterms:title "My Subject Vocabulary"@en ;
+    dcterms:description "What domain this vocabulary covers and who maintains it."@en ;
+    dcterms:creator "Your Name" ;
+    dcterms:created "2026-04-25"^^xsd:date ;
+    dcterms:license <https://creativecommons.org/licenses/by/4.0/> ;
+    skos:hasTopConcept :TopConceptA, :TopConceptB .
+
+#################################################################
+# Top concepts
+#################################################################
+
+:TopConceptA a skos:Concept ;
+    skos:inScheme :scheme ;
+    skos:topConceptOf :scheme ;
+    skos:prefLabel "Top Concept A"@en ;
+    skos:prefLabel "Oberbegriff A"@de ;
+    skos:definition "What this concept means."@en .
+
+:TopConceptB a skos:Concept ;
+    skos:inScheme :scheme ;
+    skos:topConceptOf :scheme ;
+    skos:prefLabel "Top Concept B"@en .
+
+#################################################################
+# Narrower concepts
+#################################################################
+
+:NarrowerOne a skos:Concept ;
+    skos:inScheme :scheme ;
+    skos:broader :TopConceptA ;
+    skos:prefLabel "Narrower One"@en ;
+    skos:altLabel "Synonym for Narrower One"@en ;
+    skos:definition "What this concept means, distinguishing it from siblings."@en .
+
+# A concept can have multiple broader parents (polyhierarchy is allowed):
+# :Biophysics skos:broader :Physics, :Biology .
+
+#################################################################
+# Cross-scheme alignment (optional)
+#################################################################
+
+# :NarrowerOne skos:exactMatch <http://example.org/some-other-vocab/Equivalent> .
+# :NarrowerOne skos:closeMatch <http://example.org/yet-another/CloselyRelated> .
+# :NarrowerOne skos:broadMatch <http://example.org/upper-level/BroaderConcept> .
+
+#################################################################
+# Notations / codes (optional)
+#################################################################
+
+# :de a skos:Concept ;
+#     skos:inScheme :countries ;
+#     skos:notation "DE"^^xsd:string ;
+#     skos:prefLabel "Germany"@en .

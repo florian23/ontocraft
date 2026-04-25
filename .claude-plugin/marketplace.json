@@ -1,0 +1,20 @@
+{
+  "name": "ontocraft",
+  "description": "Tools for ontology and knowledge-graph engineering with Claude Code.",
+  "owner": {
+    "name": "Florian Thiemer",
+    "email": "fthiemer@gmail.com"
+  },
+  "plugins": [
+    {
+      "name": "ontocraft",
+      "description": "Professional ontology designer for OWL, RDF/Turtle, SHACL, SKOS — methodology-driven (Ontology Development 101) with a two-gate validation harness and an independent reviewer agent.",
+      "version": "0.2.0",
+      "source": "./",
+      "author": {
+        "name": "Florian Thiemer",
+        "email": "fthiemer@gmail.com"
+      }
+    }
+  ]
+}

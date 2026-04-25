@@ -1,0 +1,225 @@
+# Curated SKOS goldstandard: ISO 3166-1 countries grouped by UN M.49 region.
+# Subset for evaluation purposes — ~30 representative countries, 5 regions.
+# Licensed CC0 (public-domain dedication, source: ISO 3166-1 + UN M.49 are public).
+
+@prefix : <https://example.org/iso3166-skos/> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+#################################################################
+# Concept Scheme
+#################################################################
+
+:scheme a skos:ConceptScheme ;
+    dcterms:title "ISO 3166-1 Countries with UN M.49 Continental Regions"@en ;
+    dcterms:description "Controlled vocabulary of countries identified by ISO 3166-1 alpha-2 codes, grouped under UN M.49 continental regions."@en ;
+    dcterms:creator "ontology-designer eval suite" ;
+    dcterms:license <https://creativecommons.org/publicdomain/zero/1.0/> ;
+    skos:hasTopConcept :Africa, :Americas, :Asia, :Europe, :Oceania .
+
+#################################################################
+# Top concepts — UN M.49 continental regions
+#################################################################
+
+:Africa a skos:Concept ;
+    skos:inScheme :scheme ;
+    skos:topConceptOf :scheme ;
+    skos:notation "002"^^xsd:string ;
+    skos:prefLabel "Africa"@en ;
+    skos:prefLabel "Afrika"@de .
+
+:Americas a skos:Concept ;
+    skos:inScheme :scheme ;
+    skos:topConceptOf :scheme ;
+    skos:notation "019"^^xsd:string ;
+    skos:prefLabel "Americas"@en ;
+    skos:prefLabel "Amerika"@de .
+
+:Asia a skos:Concept ;
+    skos:inScheme :scheme ;
+    skos:topConceptOf :scheme ;
+    skos:notation "142"^^xsd:string ;
+    skos:prefLabel "Asia"@en ;
+    skos:prefLabel "Asien"@de .
+
+:Europe a skos:Concept ;
+    skos:inScheme :scheme ;
+    skos:topConceptOf :scheme ;
+    skos:notation "150"^^xsd:string ;
+    skos:prefLabel "Europe"@en ;
+    skos:prefLabel "Europa"@de .
+
+:Oceania a skos:Concept ;
+    skos:inScheme :scheme ;
+    skos:topConceptOf :scheme ;
+    skos:notation "009"^^xsd:string ;
+    skos:prefLabel "Oceania"@en ;
+    skos:prefLabel "Ozeanien"@de .
+
+#################################################################
+# Africa (5 representative countries)
+#################################################################
+
+:EG a skos:Concept ;
+    skos:inScheme :scheme ; skos:broader :Africa ;
+    skos:notation "EG"^^xsd:string ;
+    skos:prefLabel "Egypt"@en ; skos:prefLabel "Ägypten"@de .
+
+:NG a skos:Concept ;
+    skos:inScheme :scheme ; skos:broader :Africa ;
+    skos:notation "NG"^^xsd:string ;
+    skos:prefLabel "Nigeria"@en ; skos:prefLabel "Nigeria"@de .
+
+:KE a skos:Concept ;
+    skos:inScheme :scheme ; skos:broader :Africa ;
+    skos:notation "KE"^^xsd:string ;
+    skos:prefLabel "Kenya"@en ; skos:prefLabel "Kenia"@de .
+
+:ZA a skos:Concept ;
+    skos:inScheme :scheme ; skos:broader :Africa ;
+    skos:notation "ZA"^^xsd:string ;
+    skos:prefLabel "South Africa"@en ; skos:prefLabel "Südafrika"@de .
+
+:MA a skos:Concept ;
+    skos:inScheme :scheme ; skos:broader :Africa ;
+    skos:notation "MA"^^xsd:string ;
+    skos:prefLabel "Morocco"@en ; skos:prefLabel "Marokko"@de .
+
+#################################################################
+# Americas (6 representative countries)
+#################################################################
+
+:US a skos:Concept ;
+    skos:inScheme :scheme ; skos:broader :Americas ;
+    skos:notation "US"^^xsd:string ;
+    skos:prefLabel "United States"@en ; skos:prefLabel "Vereinigte Staaten"@de ;
+    skos:altLabel "USA"@en .
+
+:CA a skos:Concept ;
+    skos:inScheme :scheme ; skos:broader :Americas ;
+    skos:notation "CA"^^xsd:string ;
+    skos:prefLabel "Canada"@en ; skos:prefLabel "Kanada"@de .
+
+:MX a skos:Concept ;
+    skos:inScheme :scheme ; skos:broader :Americas ;
+    skos:notation "MX"^^xsd:string ;
+    skos:prefLabel "Mexico"@en ; skos:prefLabel "Mexiko"@de .
+
+:BR a skos:Concept ;
+    skos:inScheme :scheme ; skos:broader :Americas ;
+    skos:notation "BR"^^xsd:string ;
+    skos:prefLabel "Brazil"@en ; skos:prefLabel "Brasilien"@de .
+
+:AR a skos:Concept ;
+    skos:inScheme :scheme ; skos:broader :Americas ;
+    skos:notation "AR"^^xsd:string ;
+    skos:prefLabel "Argentina"@en ; skos:prefLabel "Argentinien"@de .
+
+:CL a skos:Concept ;
+    skos:inScheme :scheme ; skos:broader :Americas ;
+    skos:notation "CL"^^xsd:string ;
+    skos:prefLabel "Chile"@en ; skos:prefLabel "Chile"@de .
+
+#################################################################
+# Asia (7 representative countries)
+#################################################################
+
+:CN a skos:Concept ;
+    skos:inScheme :scheme ; skos:broader :Asia ;
+    skos:notation "CN"^^xsd:string ;
+    skos:prefLabel "China"@en ; skos:prefLabel "China"@de .
+
+:JP a skos:Concept ;
+    skos:inScheme :scheme ; skos:broader :Asia ;
+    skos:notation "JP"^^xsd:string ;
+    skos:prefLabel "Japan"@en ; skos:prefLabel "Japan"@de .
+
+:IN a skos:Concept ;
+    skos:inScheme :scheme ; skos:broader :Asia ;
+    skos:notation "IN"^^xsd:string ;
+    skos:prefLabel "India"@en ; skos:prefLabel "Indien"@de .
+
+:KR a skos:Concept ;
+    skos:inScheme :scheme ; skos:broader :Asia ;
+    skos:notation "KR"^^xsd:string ;
+    skos:prefLabel "South Korea"@en ; skos:prefLabel "Südkorea"@de .
+
+:ID a skos:Concept ;
+    skos:inScheme :scheme ; skos:broader :Asia ;
+    skos:notation "ID"^^xsd:string ;
+    skos:prefLabel "Indonesia"@en ; skos:prefLabel "Indonesien"@de .
+
+:TR a skos:Concept ;
+    skos:inScheme :scheme ; skos:broader :Asia ;
+    skos:notation "TR"^^xsd:string ;
+    skos:prefLabel "Turkey"@en ; skos:prefLabel "Türkei"@de .
+
+:SA a skos:Concept ;
+    skos:inScheme :scheme ; skos:broader :Asia ;
+    skos:notation "SA"^^xsd:string ;
+    skos:prefLabel "Saudi Arabia"@en ; skos:prefLabel "Saudi-Arabien"@de .
+
+#################################################################
+# Europe (8 representative countries)
+#################################################################
+
+:DE a skos:Concept ;
+    skos:inScheme :scheme ; skos:broader :Europe ;
+    skos:notation "DE"^^xsd:string ;
+    skos:prefLabel "Germany"@en ; skos:prefLabel "Deutschland"@de .
+
+:FR a skos:Concept ;
+    skos:inScheme :scheme ; skos:broader :Europe ;
+    skos:notation "FR"^^xsd:string ;
+    skos:prefLabel "France"@en ; skos:prefLabel "Frankreich"@de .
+
+:GB a skos:Concept ;
+    skos:inScheme :scheme ; skos:broader :Europe ;
+    skos:notation "GB"^^xsd:string ;
+    skos:prefLabel "United Kingdom"@en ; skos:prefLabel "Vereinigtes Königreich"@de ;
+    skos:altLabel "UK"@en .
+
+:IT a skos:Concept ;
+    skos:inScheme :scheme ; skos:broader :Europe ;
+    skos:notation "IT"^^xsd:string ;
+    skos:prefLabel "Italy"@en ; skos:prefLabel "Italien"@de .
+
+:ES a skos:Concept ;
+    skos:inScheme :scheme ; skos:broader :Europe ;
+    skos:notation "ES"^^xsd:string ;
+    skos:prefLabel "Spain"@en ; skos:prefLabel "Spanien"@de .
+
+:PL a skos:Concept ;
+    skos:inScheme :scheme ; skos:broader :Europe ;
+    skos:notation "PL"^^xsd:string ;
+    skos:prefLabel "Poland"@en ; skos:prefLabel "Polen"@de .
+
+:SE a skos:Concept ;
+    skos:inScheme :scheme ; skos:broader :Europe ;
+    skos:notation "SE"^^xsd:string ;
+    skos:prefLabel "Sweden"@en ; skos:prefLabel "Schweden"@de .
+
+:NL a skos:Concept ;
+    skos:inScheme :scheme ; skos:broader :Europe ;
+    skos:notation "NL"^^xsd:string ;
+    skos:prefLabel "Netherlands"@en ; skos:prefLabel "Niederlande"@de .
+
+#################################################################
+# Oceania (3 representative countries)
+#################################################################
+
+:AU a skos:Concept ;
+    skos:inScheme :scheme ; skos:broader :Oceania ;
+    skos:notation "AU"^^xsd:string ;
+    skos:prefLabel "Australia"@en ; skos:prefLabel "Australien"@de .
+
+:NZ a skos:Concept ;
+    skos:inScheme :scheme ; skos:broader :Oceania ;
+    skos:notation "NZ"^^xsd:string ;
+    skos:prefLabel "New Zealand"@en ; skos:prefLabel "Neuseeland"@de .
+
+:FJ a skos:Concept ;
+    skos:inScheme :scheme ; skos:broader :Oceania ;
+    skos:notation "FJ"^^xsd:string ;
+    skos:prefLabel "Fiji"@en ; skos:prefLabel "Fidschi"@de .

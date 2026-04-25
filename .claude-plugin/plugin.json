@@ -1,0 +1,9 @@
+{
+  "name": "ontocraft",
+  "description": "Professional ontology designer for OWL, RDF/Turtle, SHACL, SKOS. Collaborative methodology (Ontology Development 101 by Noy & McGuinness) with a two-gate validation harness: parser + reasoner + SHACL + lint, then independent reviewer agent (OOPS pitfall catalog, Gruber principles, FAIR, OQuaRE, competency-question coverage). Activates on ontology / knowledge-graph / taxonomy / controlled-vocabulary tasks.",
+  "version": "0.2.0",
+  "author": {
+    "name": "Florian Thiemer",
+    "email": "fthiemer@gmail.com"
+  }
+}

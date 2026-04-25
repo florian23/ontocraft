@@ -1,0 +1,56 @@
+{
+  "skill_name": "ontology-designer",
+  "evals": [
+    {
+      "id": 1,
+      "name": "pizza-classification",
+      "category": "goldstandard",
+      "prompt": "Wir betreiben eine Pizzeria-Software und brauchen ein formales Modell unserer Speisekarte, das auch logisch mit ihr arbeiten kann. Eine Pizza hat verschiedene Beläge (Käse, Fleisch, Gemüse, Meeresfrüchte, Gewürze) und wir wollen, dass das System automatisch erkennen kann, ob eine konkrete Pizza vegetarisch ist (kein Fleisch, kein Fisch) und ob sie scharf ist (mindestens ein scharfer Belag wie Peperoni oder Jalapeño). Es gibt benannte Pizzen wie Margherita, Quattro Stagioni, Diavola etc., die durch ihre Kombination aus Beläge definiert sind — wenn jemand eine neue Pizza zusammenstellt mit denselben Belägen wie Margherita, soll das System sie als Margherita erkennen können. Bauen Sie mir die Ontologie, die diese Klassifikationen leisten kann. Output bitte als Turtle-Datei.",
+      "expected_output": "An OWL DL ontology in Turtle covering pizzas, toppings (with subclasses for cheese/meat/vegetable/seafood/spice), pizza named types (Margherita, Quattro Stagioni, etc. as defined classes via owl:equivalentClass), and properties like hasTopping. Reasoner-classifiable: vegetarian and spicy pizzas should be inferable. Goldstandard: Manchester Pizza Ontology.",
+      "goldstandard": "evals/goldstandards/pizza.ttl",
+      "files": []
+    },
+    {
+      "id": 2,
+      "name": "sensor-observations",
+      "category": "goldstandard",
+      "prompt": "Ich arbeite an einer Plattform für Umweltmonitoring. Wir haben ganz verschiedene Sensoren im Feld (Temperatursensoren, Feuchtigkeitssensoren, Schadstoffmessgeräte, etc.), die alle regelmäßig Messwerte liefern. Für jede Messung möchten wir festhalten: welcher Sensor hat gemessen, was genau wurde gemessen (also welche physikalische Größe / welches Phänomen), wann wurde gemessen, an welchem Ort, und natürlich der Messwert selbst inklusive Einheit. Manche Sensoren entnehmen auch Proben für spätere Laboranalysen — auch das soll abbildbar sein. Wir wollen das Ganze möglichst leichtgewichtig halten — kein riesiges Schema, sondern nur das Nötige für die zentralen Konzepte. Wichtig ist außerdem, dass wir mit existierenden Web-Standards für Zeit und geografische Koordinaten zusammenarbeiten, damit andere Systeme unsere Daten nachnutzen können. Bitte als Turtle.",
+      "expected_output": "A lean OWL ontology in Turtle covering Sensor, Observation, Sample, FeatureOfInterest, ObservableProperty, Result, and the relations between them. Heavy reuse of OWL-Time (time:Instant, time:Interval) and WGS84/GeoSPARQL for spatial. Goldstandard: W3C SOSA core.",
+      "goldstandard": "evals/goldstandards/sosa.ttl",
+      "files": []
+    },
+    {
+      "id": 3,
+      "name": "country-vocabulary",
+      "category": "goldstandard",
+      "prompt": "Wir bauen ein Backoffice-Tool, das Länder-Stammdaten verwaltet. Ich brauche ein kontrolliertes Vokabular für Länder mit folgenden Anforderungen: Jedes Land soll seinen offiziellen zweistelligen Ländercode haben (also 'DE' für Deutschland, 'FR' für Frankreich, etc.), den Namen sowohl auf Englisch als auch auf Deutsch, und für gängige Länder auch alternative Namen (z.B. 'USA' neben 'United States'). Außerdem sollen die Länder einer geografischen Großregion zugeordnet sein — also Afrika, Amerika, Asien, Europa, Ozeanien — damit wir später nach Region filtern können. Das Vokabular muss stabil sein und sich gut zwischen Systemen austauschen lassen, idealerweise als RDF-Datei in Turtle.",
+      "expected_output": "A SKOS concept scheme in Turtle. Top concepts are continental regions; narrower concepts are individual countries. Each country has skos:notation (ISO 3166-1 alpha-2), multilingual prefLabels (en, de), and altLabels for common alternates. Goldstandard: curated subset of ISO 3166-1 with UN M.49 regions.",
+      "goldstandard": "evals/goldstandards/iso3166-countries.ttl",
+      "files": []
+    },
+    {
+      "id": 4,
+      "name": "scifi-library",
+      "category": "greenfield",
+      "prompt": "Ich verwalte eine private Sammlung von Science-Fiction-Büchern und möchte daraus einen kleinen Katalog machen, den ich auch maschinenlesbar weitergeben kann. Pro Buch interessiert mich: Titel, Autor (oder Autoren — manche Bücher haben mehrere), Erscheinungsjahr, Verlag, ISBN, Originalsprache, ggf. die Reihe zu der das Buch gehört (z.B. 'Foundation', 'Dune', 'The Expanse') und in welcher Reihenfolge innerhalb der Reihe. Außerdem will ich Bücher nach Subgenre filtern können (Hard SF, Cyberpunk, Space Opera, Dystopie, etc.) — ein Buch kann auch zu mehreren Subgenres gehören. Pro Autor möchte ich Geburtsjahr, Sterbejahr (falls verstorben), und Nationalität. Bitte das Modell als Turtle, und nutze gerne existierende Vokabulare wo es Sinn ergibt.",
+      "expected_output": "An OWL ontology in Turtle for a science-fiction book collection. Should reuse bibliographic vocabularies (BIBO, FOAF, schema.org/Book, dcterms) heavily. Classes for Book, Author, Series, Subgenre. Properties for authoredBy/hasAuthor, partOfSeries, positionInSeries, hasSubgenre, isbn, publishedYear, originalLanguage, etc. Subgenres modeled either as a SKOS scheme or as a class hierarchy — both defensible.",
+      "files": []
+    },
+    {
+      "id": 5,
+      "name": "employee-skills-inventory",
+      "category": "greenfield",
+      "prompt": "Ich brauche ein Modell für unser internes Skills-Inventar bei einer Beratungsfirma. Pro Mitarbeiter wollen wir festhalten: welche Skills sie haben, auf welchem Level (z.B. Beginner, Intermediate, Advanced, Expert), und ggf. welche Zertifizierungen sie für diesen Skill haben (mit Ausstellungsdatum, Ablaufdatum, ausstellender Organisation). Skills selbst sind hierarchisch organisiert — z.B. 'AWS' enthält Sub-Skills wie 'AWS Lambda', 'AWS S3', 'AWS RDS', und es gibt Cluster wie 'Cloud Engineering' das mehrere Cloud-Anbieter zusammenfasst. Wir wollen außerdem für jedes Projekt erfassen können, welche Skills es erfordert hat, mit welchem Mindest-Level. Wichtig: bei Zertifikaten soll das System zuverlässig erkennen, wenn ein Zertifikat abgelaufen ist (Datumsvergleich gegen heute) — wir wollen also entsprechende Constraints haben. Liefere bitte alle nötigen RDF-Dateien.",
+      "expected_output": "Mixed-flavor artifact: OWL T-Box for Employee, Skill, Project, Certification + relations; SHACL shapes for certification expiry, level enum constraints, required-skill cardinality; SKOS for the skill taxonomy (hierarchical with broader/narrower). Reuse of FOAF for Employee, possibly schema.org for Project, dcterms for dates.",
+      "files": []
+    },
+    {
+      "id": 6,
+      "name": "recipe-allergens",
+      "category": "greenfield",
+      "prompt": "Wir bauen eine Rezepte-App mit Fokus auf Allergiker-Sicherheit. Ein Rezept hat Zutaten in bestimmten Mengen, Zubereitungsschritte und einige Metadaten (Schwierigkeit, Zubereitungszeit, Anzahl Portionen, Küchenstil wie italienisch/japanisch/etc.). Jede Zutat kann ein oder mehrere Allergene enthalten — wir orientieren uns an den 14 EU-Pflichtallergenen (Gluten, Laktose, Nüsse, Erdnüsse, Sellerie, Senf, Soja, Eier, Fisch, Krebstiere, Weichtiere, Lupinen, Schwefel, Sesam). Das System soll automatisch erkennen können: 'welche Rezepte sind glutenfrei', 'welche sind vegan' (kein tierisches Produkt), 'welche enthalten Nuss-Allergene'. Bei manchen Rezepten gibt es Alternativen ('statt Weizenmehl: Reismehl') — die müssen wir auch modellieren können. Liefere bitte ein Turtle.",
+      "expected_output": "An OWL ontology in Turtle. Classes: Recipe, Ingredient, Allergen, CuisineStyle. Should classify recipes via defined classes for vegan, gluten-free, etc., based on their ingredients' allergen/animal-product profile. Allergens themselves better as SKOS concepts (the EU-14 list is a controlled vocabulary). Reuse of schema.org/Recipe is the obvious move. Substitution relation between ingredients is non-trivial modeling — can be done via blank-node Substitution class or reified n-ary relation.",
+      "files": []
+    }
+  ]
+}

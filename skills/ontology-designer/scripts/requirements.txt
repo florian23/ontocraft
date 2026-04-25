@@ -1,0 +1,4 @@
+# Pinned for reproducibility — bumping requires a fresh .venv (delete and re-bootstrap).
+rdflib==7.1.4
+owlrl==7.1.4
+pyshacl==0.30.1

@@ -1,0 +1,78 @@
+# OWL ontology skeleton (Turtle)
+# Replace https://example.org/myonto/ with your stable IRI base.
+# Replace placeholder metadata with real values before running validate.py.
+
+@prefix : <https://example.org/myonto/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+# Add @prefix lines only for vocabularies you actually use; the lint layer in
+# scripts/validate.py will warn about declared-but-unused prefixes. Common
+# additions: prov:, skos:, foaf:, schema:, sosa:, time:, geo:
+
+#################################################################
+# Ontology metadata (avoids OOPS P38 / P41 / F2 / R1.1)
+#################################################################
+
+<https://example.org/myonto/> a owl:Ontology ;
+    dcterms:title "My Ontology"@en ;
+    dcterms:description "One paragraph about what this ontology is for, who it's for, and what it isn't."@en ;
+    dcterms:creator "Your Name" ;
+    dcterms:created "2026-04-25"^^xsd:date ;
+    dcterms:license <https://creativecommons.org/licenses/by/4.0/> ;
+    owl:versionInfo "0.1.0" ;
+    rdfs:comment "Replace this comment with the elevator pitch."@en .
+
+#################################################################
+# Classes
+#################################################################
+
+:Thing a owl:Class ;
+    rdfs:label "Thing"@en ;
+    rdfs:comment "Top-level domain class. Replace or remove."@en .
+
+:ExampleClass a owl:Class ;
+    rdfs:label "Example Class"@en ;
+    rdfs:comment "Replace with a real class definition."@en ;
+    rdfs:subClassOf :Thing .
+
+# Disjointness — assert when siblings are mutually exclusive (avoids OOPS P10)
+# :ExampleClass owl:disjointWith :OtherSiblingClass .
+
+#################################################################
+# Object properties
+#################################################################
+
+:exampleObjectProperty a owl:ObjectProperty ;
+    rdfs:label "example object property"@en ;
+    rdfs:domain :ExampleClass ;
+    rdfs:range :Thing .
+
+# For "domain is A or B", use a unionOf — multiple rdfs:domain triples
+# are read as INTERSECTION (OOPS P19), not union.
+# :exampleObjectProperty rdfs:domain [
+#     a owl:Class ;
+#     owl:unionOf ( :ClassA :ClassB )
+# ] .
+
+#################################################################
+# Data properties
+#################################################################
+
+:exampleDataProperty a owl:DatatypeProperty ;
+    rdfs:label "example data property"@en ;
+    rdfs:domain :ExampleClass ;
+    rdfs:range xsd:string .
+
+#################################################################
+# Restrictions
+#################################################################
+
+# Pattern: every ExampleClass has at least one exampleObjectProperty value
+# :ExampleClass rdfs:subClassOf [
+#     a owl:Restriction ;
+#     owl:onProperty :exampleObjectProperty ;
+#     owl:someValuesFrom :Thing
+# ] .
