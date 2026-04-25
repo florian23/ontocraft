@@ -8,6 +8,20 @@ reports RED/GREEN per class.
 from __future__ import annotations
 import argparse
 import sys
+from pathlib import Path
+import rdflib
+
+
+def load_merged_graph(tbox_path: Path, fixtures_path: Path) -> rdflib.Graph:
+    """Parse tbox.ttl and fixtures.ttl, merge into a single rdflib Graph.
+
+    The fixtures live in a separate file from the production tbox so they
+    never pollute the published artifact. We merge them only at test time.
+    """
+    g = rdflib.Graph()
+    g.parse(str(tbox_path), format="turtle")
+    g.parse(str(fixtures_path), format="turtle")
+    return g
 
 
 def build_parser() -> argparse.ArgumentParser:

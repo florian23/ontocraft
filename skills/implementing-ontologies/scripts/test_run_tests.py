@@ -25,3 +25,17 @@ def test_cli_help_works():
     assert result.returncode == 0
     assert "--class" in result.stdout
     assert "--all" in result.stdout
+
+
+def test_load_merged_graph_combines_tbox_and_fixtures():
+    """Loading tbox + fixtures should produce a graph that contains triples from both."""
+    from run_tests import load_merged_graph
+    tbox = FIXTURES_DIR / "mini-tbox.ttl"
+    fixtures = FIXTURES_DIR / "MiniClass-fixtures.ttl"
+    g = load_merged_graph(tbox, fixtures)
+    triples = set(g)
+    # tbox contributes the class declaration
+    assert any("Animal" in str(s) for s, _, _ in triples)
+    # fixtures contribute the test individual
+    assert any("cow_test" in str(s) for s, _, _ in triples)
+    assert len(triples) > 5  # sanity
