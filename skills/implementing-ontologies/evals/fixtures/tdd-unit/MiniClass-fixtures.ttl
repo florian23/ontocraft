@@ -1,0 +1,5 @@
+@prefix : <https://example.org/mini/> .
+:cow_test a :Animal ; :eats :grass_test .
+:grass_test a :Plant .
+:lion_test a :Animal ; :eats :gazelle_test .
+:gazelle_test a :Meat .
