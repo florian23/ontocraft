@@ -62,3 +62,29 @@ Pushback from the user that "I'm not sure what questions to ask" usually means t
 For each CQ, the artifact should support a SPARQL query that returns the answer when the ontology is populated with realistic data. The reviewer agent uses this as Lens 5 (CQ Coverage). When you (the designer) walk through the CQs at the end of the loop, sketch the SPARQL — even informally — for each one.
 
 A CQ that requires more than a half-page SPARQL query, or requires UNIONs over many disjoint patterns, is a signal that the model is *misshaped for the question* even if technically capable. Flag such CQs for re-modeling, not just re-querying.
+
+## Klassifikations-Marker (TDD-Erweiterung)
+
+Eine CQ ist **klassifikations-relevant** (✅), wenn ihre Beantwortung erfordert,
+dass ein Reasoner Instanzen anhand ihrer Eigenschaften in eine Klasse einsortiert,
+ohne dass dieser Klassen-Bezug direkt im Datensatz steht.
+
+### Marker-Beispiele
+
+| CQ | Marker | Begründung |
+|---|---|---|
+| Welche Pizzen sind vegetarisch? | ✅ | Reasoner muss aus Toppings inferieren |
+| Welche Rezepte sind glutenfrei? | ✅ | Inferenz aus Zutat→Allergen-Beziehung |
+| Liste alle Pizzen mit Topping X | ❌ | Reines SPARQL-Lookup |
+| Liste alle Allergene | ❌ | Direktes SKOS-Lookup |
+| Welche Mitarbeiter sind Cloud-Experten? | ✅ | Inferenz aus Skill-Hierarchie + Level |
+| Welche Bücher gehören zur Foundation-Reihe? | ❌ | Direkte Property `:partOfSeries` |
+
+### Faustregel
+
+Wenn die Antwort durch **Hinschauen auf den Datensatz** kommt → ❌.
+Wenn die Antwort durch **Schlussfolgern aus dem Datensatz + dem TBox-Schema** kommt → ✅.
+
+Markierte CQs werden in `planning-ontologies` zu `[RGR]`-Tasks pro Klasse;
+nicht-markierte CQs deckt der Reviewer-Agent in der CQ-Coverage-Lens ab
+(unverändert gegenüber v0.3).

@@ -73,9 +73,20 @@ Create a TodoWrite task for each, complete in order:
 [2–4 sentences: what domain, what for, who uses it, what reasoning is expected]
 
 ## Competency Questions
-1. CQ1: <parametric question>
-2. CQ2: ...
+
+| # | CQ | Klassifikation? |
+|---|---|---|
+| 1 | <parametric question> | ✅ / ❌ |
+| 2 | … | … |
+
 [8–20 total]
+
+**Klassifikations-Marker:** Setze ✅ wenn die CQ vom Reasoner durch
+Klassifikation einer Instanz beantwortet werden soll (*"Welche Pizzen
+sind vegetarisch?"*). Setze ❌ wenn die CQ rein deskriptiv/Lookup ist
+(*"Liste alle Allergene"*). Markierte CQs treiben in der nächsten Phase
+goldstandard-Tests; nicht-markierte CQs deckt der Reviewer-Agent über
+die CQ-Coverage-Lens ab.
 
 ## Reuse Decisions
 | Vocabulary | Mode | Reason |
@@ -102,6 +113,9 @@ After writing `design.md`, read it with fresh eyes and check:
 3. **Reuse-decisions check** — is every adopted/aligned/extended vocabulary traceable to a concrete reason, and is every rejected one rejected for a stated reason (not just absent)?
 4. **Output-flavor consistency** — does the chosen flavor actually serve the stated purpose? (E.g., SKOS for an ontology that needs OWL inference is wrong.)
 5. **Scope check** — single ontology, or does this need to be decomposed into 2–3 sub-ontologies?
+6. **Klassifikations-Marker** — hat jede CQ einen ✅ oder ❌? Mindestens eine ✅
+   ist üblich für inferenz-orientierte Ontologien (OWL DL, defined classes);
+   reine SKOS-Vokabulare oder reine Datenmodelle dürfen 0 ✅ haben.
 
 Fix any issues inline. No need to re-review.
 
