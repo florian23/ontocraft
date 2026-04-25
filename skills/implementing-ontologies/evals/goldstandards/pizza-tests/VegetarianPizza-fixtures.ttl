@@ -1,0 +1,30 @@
+@prefix : <https://example.org/pizza-tests/> .
+@prefix pizza: <http://www.co-ode.org/ontologies/pizza/pizza.owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+# A clearly-vegetarian pizza (tomato + mozzarella — no meat, no fish)
+:margherita_test a pizza:Pizza ;
+    pizza:hasTopping :tomato_test, :mozzarella_test .
+:tomato_test a pizza:TomatoTopping .
+:mozzarella_test a pizza:MozzarellaTopping .
+
+# A clearly-NOT-vegetarian pizza (HamTopping is a subclass of MeatTopping)
+:salami_test a pizza:Pizza ;
+    pizza:hasTopping :ham_topping_test .
+:ham_topping_test a pizza:HamTopping .
+
+# THE P14 PROBE: a pizza with NO toppings.
+# Under a naive allValuesFrom :VegetarianTopping definition this vacuously
+# classifies as VegetarianPizza (P14 bug).
+# Under the correct goldstandard definition (Pizza AND NOT hasTopping
+# someValuesFrom FishTopping AND NOT hasTopping someValuesFrom MeatTopping)
+# this also vacuously satisfies both negations — the goldstandard itself notes
+# "instances do not need to have any toppings at all".
+# Expected: false (detecting the vacuous-truth invariant violation)
+:bare_test a pizza:Pizza .
+
+# A mixed-topping pizza (HamTopping is MeatTopping — not vegetarian)
+:hawaiian_test a pizza:Pizza ;
+    pizza:hasTopping :ham_hawaiian_test, :fruit_test .
+:ham_hawaiian_test a pizza:HamTopping .
+:fruit_test a pizza:FruitTopping .
