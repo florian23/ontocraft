@@ -131,6 +131,16 @@ Critical and important issues block. Minor and nitpick are surfaced to the
 user, **one at a time** (HARD-GATE), with the reviewer's recommendation, and
 the user decides whether to fix or accept.
 
+## Model Dispatch
+
+Per task, the orchestrator picks a model tier (cheap / standard / capable)
+based on signals in the plan.md task. Full table:
+**`references/model-dispatch.md`**.
+
+The plan does not carry tier annotations; tier selection happens at
+dispatch time. See also Superpowers `subagent-driven-development`
+SKILL.md Z. 87-100 for the meta-pattern.
+
 ## Key Principles
 
 - **Reuse over reinvention** — every imported IRI is a connection to the wider graph; every coined IRI is debt
@@ -147,6 +157,7 @@ the user decides whether to fix or accept.
 - `references/ontology-101.md` — Noy & McGuinness methodology + box terminology
 - `references/shacl-patterns.md` — common shape patterns
 - `references/skos-patterns.md` — concept-scheme patterns
+- `references/model-dispatch.md` — tier signal table + escalation rule for subagent dispatch
 
 ## Scripts
 
