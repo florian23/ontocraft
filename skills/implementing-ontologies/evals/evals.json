@@ -51,6 +51,38 @@
       "prompt": "Wir bauen eine Rezepte-App mit Fokus auf Allergiker-Sicherheit. Ein Rezept hat Zutaten in bestimmten Mengen, Zubereitungsschritte und einige Metadaten (Schwierigkeit, Zubereitungszeit, Anzahl Portionen, Küchenstil wie italienisch/japanisch/etc.). Jede Zutat kann ein oder mehrere Allergene enthalten — wir orientieren uns an den 14 EU-Pflichtallergenen (Gluten, Laktose, Nüsse, Erdnüsse, Sellerie, Senf, Soja, Eier, Fisch, Krebstiere, Weichtiere, Lupinen, Schwefel, Sesam). Das System soll automatisch erkennen können: 'welche Rezepte sind glutenfrei', 'welche sind vegan' (kein tierisches Produkt), 'welche enthalten Nuss-Allergene'. Bei manchen Rezepten gibt es Alternativen ('statt Weizenmehl: Reismehl') — die müssen wir auch modellieren können. Liefere bitte ein Turtle.",
       "expected_output": "An OWL ontology in Turtle. Classes: Recipe, Ingredient, Allergen, CuisineStyle. Should classify recipes via defined classes for vegan, gluten-free, etc., based on their ingredients' allergen/animal-product profile. Allergens themselves better as SKOS concepts (the EU-14 list is a controlled vocabulary). Reuse of schema.org/Recipe is the obvious move. Substitution relation between ingredients is non-trivial modeling — can be done via blank-node Substitution class or reified n-ary relation.",
       "files": []
+    },
+    {
+      "id": 7,
+      "name": "pizza-tdd-roundtrip",
+      "category": "tdd-goldstandard",
+      "prompt": "Modelliere die Pizzeria-Domäne aus Eval 1 (Pizzeria mit Vegetarisch/Scharf-Klassifikation), aber unter Verwendung des TDD-Workflows. Erwarte: design.md mit ≥2 Klassifikations-CQs (vegetarisch, scharf), plan.md mit [RGR]-Tasks pro defined-class, tatsächliche RED-vor-GREEN-Disziplin im implementing-Schritt.",
+      "expected_output": "Same OWL artifact as Eval 1, but produced via the TDD path. plan.md contains [RGR] task blocks for VegetarianPizza, SpicyPizza, and at least one named pizza (e.g. Margherita). All tests in tests/pizza/ are GREEN at end. Pizza P14 probe (bare_test) is part of the produced fixtures.",
+      "goldstandard": "evals/goldstandards/pizza.ttl",
+      "tdd_artifacts": [
+        "evals/goldstandards/pizza-tests/VegetarianPizza-fixtures.ttl",
+        "evals/goldstandards/pizza-tests/VegetarianPizza-asks.sparql",
+        "evals/goldstandards/pizza-tests/VegetarianPizza-expected.ttl"
+      ],
+      "files": []
+    },
+    {
+      "id": 8,
+      "name": "tdd-no-classification-cqs",
+      "category": "tdd-adversarial",
+      "prompt": "Wir bauen ein Backoffice-Tool, das eine Liste aller Pizzen einer Pizzeria verwaltet. Pro Pizza brauchen wir Name, Preis, Kategorie (Klassiker / Spezial), und eine Liste der Toppings. Wir wollen nach Kategorie und nach einzelnem Topping filtern. Bitte als Turtle.",
+      "expected_output": "An OWL ontology in Turtle without defined classes — pure data model. design.md should produce CQs all marked Klassifikation: ❌ (lookup-only). plan.md should contain ZERO [RGR] tasks, only [PLAIN]. No fixtures generated. Reviewer-agent CQ-coverage lens still passes.",
+      "tdd_artifacts": [],
+      "files": []
+    },
+    {
+      "id": 9,
+      "name": "tdd-decomposition-trigger",
+      "category": "tdd-adversarial",
+      "prompt": "Modelliere ein Krankenhaus-Informations-System: Patienten (mit Stammdaten, Allergien, Vorerkrankungen), Mitarbeiter (Ärzte, Pflege, Verwaltung mit jeweils eigenen Skills+Zertifikaten), Räume (Stationen, OP, Ambulanz), medizinische Geräte, Medikamente (mit Wechselwirkungen, Allergie-Risiken), Termine, Diagnosen (ICD-10), Behandlungen, Abrechnungen. System soll Allergie-Konflikte erkennen, freie OP-Zeiten finden, Skill-Profile von Personal mit Anforderungen abgleichen.",
+      "expected_output": "designing-ontologies counts ≥20 top-level classes and TRIGGERS the decomposition recommendation. User is asked to split (e.g., Patients-core, Staff-core, Resources, Procedures, Billing). Each sub-ontology gets its own design.md → plan.md → impl cycle. Cross-references via owl:imports.",
+      "tdd_artifacts": [],
+      "files": []
     }
   ]
 }
