@@ -1,0 +1,7 @@
+PREFIX : <https://example.org/pizza-tests/>
+PREFIX pizza: <http://www.co-ode.org/ontologies/pizza/pizza.owl#>
+
+ASK { :margherita_test a pizza:VegetarianPizza }   # expected: true
+ASK { :salami_test a pizza:VegetarianPizza }       # expected: false
+ASK { :bare_test a pizza:VegetarianPizza }         # expected: false
+ASK { :hawaiian_test a pizza:VegetarianPizza }     # expected: false

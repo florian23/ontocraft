@@ -22,20 +22,28 @@ Do NOT invoke `implementing-ontologies` or write any Turtle until `plan.md` is w
 Create a TodoWrite task for each, complete in order:
 
 1. **Read `design.md`** — load CQs, reuse decisions, output flavor
-2. **Map files** — which `.ttl` files will exist (T-Box, A-Box, SHACL shapes, SKOS scheme), what goes where
-3. **Draw the high-level class diagram** — Mermaid `classDiagram` with top-level classes + main relations + cardinalities
-4. **Decompose into bite-sized modeling tasks** — each 2–10 minutes of modeling work, each citing the CQ it serves
-5. **Write `plan.md`** to `docs/ontologies/<name>/plan.md`
-6. **Self-review** the plan against the design
-7. **User reviews** the plan
-8. **Invoke `implementing-ontologies`** as terminal state
+2. **Class-count check** — count top-level classes in `design.md`.
+   - If ≤ 14: proceed with single plan.md
+   - If 15–19: surface to user — *"Die Ontologie hat N Klassen. Soll ich aufteilen in Sub-Ontologien (z.B. core / extensions / application-layer), jede mit eigenem Plan? Eine zusammenhängende, eng-gekoppelte Domäne kann auch monolithisch bleiben."* — wait for user choice
+   - If ≥ 20: proactively recommend decomposition; user can override
+
+   When decomposing: each sub-ontology is its own `design.md → plan.md → impl` cycle. Inter-ontology relationships use `owl:imports`, declared during the design phase of the dependent sub-ontology.
+3. **Map files** — which `.ttl` files will exist (T-Box, A-Box, SHACL shapes, SKOS scheme), what goes where
+4. **Draw the high-level class diagram** — Mermaid `classDiagram` with top-level classes + main relations + cardinalities
+5. **Decompose into bite-sized modeling tasks** — each 2–10 minutes of modeling work, each citing the CQ it serves
+6. **Write `plan.md`** to `docs/ontologies/<name>/plan.md`
+7. **Self-review** the plan against the design
+8. **User reviews** the plan
+9. **Invoke `implementing-ontologies`** as terminal state
 
 ## plan.md structure
 
 ```markdown
 # Plan: <ontology-name>
 
-> **For agentic workers:** this plan is consumed by the `implementing-ontologies` skill, which executes tasks sequentially with the validate.py + reviewer-agent loops.
+> **For agentic workers:** this plan is consumed by the `implementing-ontologies` skill,
+> which executes tasks sequentially with the validate.py + run_tests.py + reviewer-agent loops.
+> Tasks are tagged `[RGR]` (red-green-refactor) or `[PLAIN]` (structural).
 
 **Goal:** [one sentence — restate from design.md]
 
@@ -72,48 +80,42 @@ classDiagram
 
 ## Tasks
 
-### Task 1: Ontology header + prefix declarations
+Each modeling task is one of two types — marked explicitly:
 
-**File:** Create `recipes-tbox.ttl`
+- **`[RGR]`** — class with reasoning behavior (defined class, restriction, classification CQ). Five steps: write fixture (RED), verify RED, implement OWL, verify GREEN, commit.
+- **`[PLAIN]`** — structural task (header, prefixes, `rdfs:label`, `owl:imports`, primitive class without classification semantics). Bite-sized steps without test gates.
 
-**What to write:**
-\`\`\`turtle
-@prefix : <https://example.org/recipes/> .
-@prefix owl: <http://www.w3.org/2002/07/owl#> .
-@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
-@prefix dcterms: <http://purl.org/dc/terms/> .
-@prefix schema: <https://schema.org/> .
+See `references/tdd-task-schema.md` for the full schema and the `[RGR]` vs `[PLAIN]` rule.
 
-<https://example.org/recipes/> a owl:Ontology ;
-    dcterms:title "Recipe & Allergen Ontology"@en ;
-    dcterms:license <https://creativecommons.org/licenses/by/4.0/> ;
-    owl:versionInfo "0.1.0" .
+### `[RGR]` template
+
+\`\`\`markdown
+### Task N: <ClassName> class  [RGR]
+
+**Files:**
+- Create: `tests/<onto>/<ClassName>-fixtures.ttl`
+- Create: `tests/<onto>/<ClassName>-asks.sparql`
+- Modify: `<onto>-tbox.ttl` (append)
+
+- [ ] **Step 1: Write failing test fixtures** (full Turtle + SPARQL inline)
+- [ ] **Step 2: Run tests, verify RED** — `python skills/implementing-ontologies/scripts/run.py run_tests.py --class <ClassName> --tbox <onto>-tbox.ttl --tests-dir tests/<onto>/`, expect `[RED]`, exit 1
+- [ ] **Step 3: Implement OWL** (full Turtle inline)
+- [ ] **Step 4: Run tests, verify GREEN** — same command, expect `[GREEN]`, exit 0
+- [ ] **Step 5: Commit** — exact `git commit` command with message
 \`\`\`
 
-**CQ served:** none directly (foundational)
-**Pitfalls avoided:** OOPS-P38 (no ontology declaration), OOPS-P41 (no license)
+### `[PLAIN]` template
 
----
+\`\`\`markdown
+### Task N: <description>  [PLAIN]
 
-### Task 2: Top-level Recipe class with required properties
+**Files:**
+- Create / Modify: `<path>`
 
-**File:** Modify `recipes-tbox.ttl`
-
-**What to write:**
-\`\`\`turtle
-:Recipe a owl:Class ;
-    rdfs:subClassOf schema:Recipe ;
-    rdfs:label "Recipe"@en, "Rezept"@de .
-
-:hasIngredientUse a owl:ObjectProperty ;
-    rdfs:domain :Recipe ;
-    rdfs:range :IngredientUse .
+- [ ] **Step 1: Edit the file** (full content inline)
+- [ ] **Step 2: Validate parse** — `python skills/implementing-ontologies/scripts/run.py validate.py <onto>-tbox.ttl`, parse layer reports 0 errors
+- [ ] **Step 3: Commit**
 \`\`\`
-
-**CQ served:** CQ1 (which ingredients does recipe X have?)
-**Pitfalls avoided:** OOPS-P11 (missing domain/range), OOPS-P34 (untyped class)
-
----
 
 [continue with one bite-sized task per modeling unit, sequenced so each task only references things defined in earlier tasks]
 ```
@@ -145,6 +147,10 @@ After writing `plan.md`, read it with fresh eyes:
 3. **Type consistency** — every class/property referenced in Task N is defined in Task ≤N. No `:hasIngredient` in Task 5 if it was `:usesIngredient` in Task 3.
 4. **Diagram-vs-tasks consistency** — every class in the Mermaid diagram appears in a task; every major task class appears in the diagram (or is intentionally omitted as detail-level).
 5. **Reuse adherence** — every reuse decision from `design.md` is honored. No coining `:Person` if `foaf:Person` was adopted.
+6. **Task-Marker check** — every modeling task has either `[RGR]` or
+   `[PLAIN]` in its title. `[RGR]` tasks have all five steps including
+   RED + GREEN verification; `[PLAIN]` tasks have parse-validation
+   instead of test-gates. No mixed-form tasks.
 
 Fix any issues inline. No need to re-review.
 

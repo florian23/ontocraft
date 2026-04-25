@@ -1,0 +1,3 @@
+PREFIX : <https://example.org/mini/>
+ASK { :cow_test a :Vegetarian }    # expected: false
+ASK { :lion_test a :Animal }       # expected: true

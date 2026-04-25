@@ -87,11 +87,19 @@ def main() -> int:
     if len(sys.argv) < 2:
         print(
             "usage: python run.py <script.py> [args ...]\n"
-            "       (script.py must live in the same scripts/ directory)",
+            "       (script.py must live in the same scripts/ directory)\n"
+            "   or: python run.py -m <module> [args ...]\n"
+            "       (invokes venv Python with -m <module>)",
             file=sys.stderr,
         )
         return 2
 
+    # Branch for `-m MODULE` invocation (e.g., pytest, mypy, etc.)
+    if sys.argv[1] == "-m" and len(sys.argv) >= 3:
+        py = ensure_venv()
+        return subprocess.call([str(py), "-m", *sys.argv[2:]])
+
+    # Standard script-lookup path
     script_name = sys.argv[1]
     script_path = SCRIPT_DIR / script_name
     if not script_path.exists():

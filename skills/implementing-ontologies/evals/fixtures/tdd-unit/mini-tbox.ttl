@@ -1,0 +1,16 @@
+@prefix : <https://example.org/mini/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://example.org/mini/> a owl:Ontology .
+
+:Animal a owl:Class .
+:Vegetarian a owl:Class ;
+    rdfs:subClassOf :Animal .
+:eats a owl:ObjectProperty ;
+    rdfs:domain :Animal ;
+    rdfs:range :Food .
+:Food a owl:Class .
+:Plant a owl:Class ; rdfs:subClassOf :Food .
+:Meat a owl:Class ; rdfs:subClassOf :Food .
