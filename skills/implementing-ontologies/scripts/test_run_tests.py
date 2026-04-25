@@ -9,7 +9,7 @@ RUN_PY = SCRIPTS_DIR / "run.py"
 FIXTURES_DIR = SCRIPTS_DIR.parent / "evals" / "fixtures" / "tdd-unit"
 
 
-def run_cli(args: list[str]) -> subprocess.CompletedProcess:
+def run_cli(args: list[str]) -> subprocess.CompletedProcess[str]:
     """Invoke run_tests.py via the run.py bootstrap wrapper."""
     return subprocess.run(
         [sys.executable, str(RUN_PY), "run_tests.py", *args],
