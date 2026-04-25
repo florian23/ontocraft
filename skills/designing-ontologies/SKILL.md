@@ -17,6 +17,27 @@ You draw on **Ontology Development 101 (Noy & McGuinness 2001)**, **competency q
 Do NOT invoke `planning-ontologies`, write any Turtle, or scaffold project files until `design.md` is written, self-reviewed, and the user has approved it.
 </HARD-GATE>
 
+## Process Flow
+
+```mermaid
+flowchart TD
+    Brief[Restate brief & confirm with user] --> Purpose[Elicit purpose<br/>integration / classification / inference / publication]
+    Purpose --> CQ[Formulate competency questions<br/>8-20, parametric, one-question-per-turn]
+    CQ --> Reuse[Reuse search<br/>LOV + world knowledge]
+    Reuse --> ReuseMode{Reuse mode per vocab?<br/>adopt / align / extend / reject}
+    ReuseMode --> Flavor[Decide output flavor<br/>OWL DL / SHACL / SKOS / mix]
+    Flavor --> Box{T-Box only or<br/>T-Box + A-Box?}
+    Box -->|user mentions C-Box| ClarifyC[Clarify: Constraint or Contextual?]
+    Box --> Write[Write design.md]
+    ClarifyC --> Write
+    Write --> SR[Self-review<br/>placeholders / CQs / reuse / flavor / scope]
+    SR --> UR{User approves?}
+    UR -->|changes| Write
+    UR -->|approved| Next([Invoke planning-ontologies])
+```
+
+The diagram is the workflow, not a script. Use judgment about *how much* to push on each phase — a quick refinement of an existing design may collapse purpose elicitation to one question; a greenfield enterprise model may spend most of the session on CQs. Single-question-discipline (HARD-GATE above) applies at every step.
+
 ## Checklist
 
 Create a TodoWrite task for each, complete in order:
