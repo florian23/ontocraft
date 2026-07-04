@@ -9,11 +9,19 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Viewer skill (visualizing-ontologies)
 
 Optional 4th skill. Turns a `.ttl` into one self-contained offline HTML viewer
-(Cytoscape.js split-dashboard). Its Python lives under
+with **two switchable views** in a shared "paper" editorial aesthetic: a **Codex
+reader** (default — reads the ontology one class at a time: typeset entry, gloss,
+axioms as readable sentences, multilingual labels, relationship figure, CQ +
+reviewer overlays) and an **interactive graph** (Cytoscape.js, restyled; layouts
+incl. a tunable non-overlapping force layout with a spacing slider, overview-first
+depth limit, filter, focus, PNG/SVG export). Its Python lives under
 `skills/visualizing-ontologies/scripts/` with its OWN `run.py` wrapper +
-isolated `.venv` (pins rdflib/owlrl/pytest; no pyshacl). Vendored JS
-(cytoscape 3.30.2, dagre 0.8.5, cytoscape-dagre 2.5.0, cytoscape-svg 0.4.0) is
-committed under `assets/vendor/` — offline, no npm. Output path convention:
+isolated `.venv` (pins rdflib/owlrl/pytest; no pyshacl). Vendored, offline, no npm:
+JS (cytoscape 3.30.2, dagre 0.8.5, cytoscape-dagre 2.5.0, cytoscape-svg 0.4.0) and
+web fonts (Fraunces / Newsreader / IBM Plex Mono, base64-embedded as `@font-face`)
+under `assets/vendor/`. The renderer (`render.py`) inlines everything — CSS, JS,
+fonts, and the model JSON — into one file; the frontend lives in
+`assets/viewer-{template.html,app.css,app.js}`. Output path convention:
 `docs/ontocraft/viz/<YYYY-MM-DD>-<slug>-viewer.html` (shares the design/plan/review slug).
 
 ## Common commands

@@ -1,10 +1,10 @@
 # Graph Model Schema
 
-This is the JSON contract emitted by the extractor (`extract.py`, Task 2+) and
-consumed by the renderer/frontend (later tasks). It is the sole handoff point
-between the Python side (rdflib parsing + OWL-RL reasoning) and the
-Cytoscape.js viewer embedded in the generated HTML: nothing else crosses that
-boundary.
+This is the JSON contract emitted by the extractor (`extractor.py`) and consumed
+by the frontend (`assets/viewer-app.js`) — both the Codex reader and the
+interactive Cytoscape.js graph render from this one model. It is the sole handoff
+point between the Python side (rdflib parsing + OWL-RL reasoning) and the viewer
+embedded in the generated HTML: nothing else crosses that boundary.
 
 ## Shape
 

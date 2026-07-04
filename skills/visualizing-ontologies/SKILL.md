@@ -1,11 +1,11 @@
 ---
 name: visualizing-ontologies
-description: "Optional companion to the ontocraft workflow. Use when the user wants to SEE / understand / explore an existing ontology (.ttl) visually — a graph, a picture, 'how does my ontology look'. Generates one self-contained, offline, interactive HTML viewer (Cytoscape.js split-dashboard: relationship graph + subClassOf tree navigator + axiom detail panel) from an OWL/SKOS/SHACL Turtle file. Runs standalone on any .ttl, and is offered by implementing-ontologies after its three gates pass. Activates on 'visualize ontology', 'show me the ontology', 'ontology graph/diagram/picture'."
+description: "Optional companion to the ontocraft workflow. Use when the user wants to SEE / understand / explore an existing ontology (.ttl) visually — a picture, a graph, 'how does my ontology look'. Generates ONE self-contained, offline HTML viewer with two switchable views: a 'Codex' reader (default) that reads the ontology one class at a time — editorial typography, plain-language gloss, axioms rendered as readable sentences (⊑ ≡ ⊘ ∃ ∀), multilingual labels, a small relationship figure — and an interactive graph (layouts incl. a tunable non-overlapping force layout, filter, overview-first depth limit, neighborhood focus, PNG/SVG export). Fonts are embedded; no server, no npm. Works standalone on any OWL/SKOS/SHACL Turtle file, and is offered by implementing-ontologies after its three gates pass. Activates on 'visualize ontology', 'show me the ontology', 'ontology graph/diagram/picture'."
 ---
 
 # Visualizing Ontologies — Optional Viewer
 
-You turn a validated `.ttl` into a single offline HTML viewer that helps the user understand the ontology's shape.
+You turn a validated `.ttl` into a single offline HTML viewer that helps the user understand the ontology's shape. The viewer leads with **reading**, not graph-staring: the "Codex" reader is the default; the interactive graph is the second view.
 
 <HARD-GATE>
 **One question per turn. Multiple choice preferred. Preamble max 1–2 sentences.** Generation is non-interactive: run the tool, don't quiz the user about each option.
@@ -21,4 +21,8 @@ You turn a validated `.ttl` into a single offline HTML viewer that helps the use
 
 ## What the viewer shows
 
-See `references/graph-model-schema.md` for the RDF→visual contract. The single HTML file contains: interactive relationship graph, subClassOf tree navigator, axiom/label detail panel, live search, layout switcher (force / hierarchy / concentric), filter panel, neighborhood focus, VOWL style mode, asserted-vs-inferred distinction, disjointness/equivalence rendering, CQ-coverage overlay, reviewer-findings overlay, vital-stats, dark mode, PNG/SVG export.
+See `references/graph-model-schema.md` for the RDF→visual contract. The single HTML file offers two switchable views (top-bar toggle **Lesen | Graph**), both in one warm "paper" editorial aesthetic with embedded Fraunces / Newsreader / IBM Plex Mono fonts and a light/dark toggle:
+
+**Codex reader (default).** Reads the ontology one class at a time. A collapsible `subClassOf` index on the left; the selected class as a typeset "entry": display-serif title, identifier line, a plain-language gloss (the class `rdfs:comment`, or a generated fallback), its **axioms rendered as readable sentences** — `⊑ ist eine …`, `⊑ <property> ∃/∀ …`, `≡ …`, `⊘ disjunkt mit …`, with inferred axioms tagged — multilingual labels, related-class chips, and (when a paired `design.md`/`review.md` was found) CQ-coverage and reviewer-finding lines. A small relationship figure and vital-stats sit on the right. Axiom links and chips navigate between entries.
+
+**Graph (second view).** The interactive relationship graph, restyled to the same palette: layout switcher (hierarchy / **tunable non-overlapping force** with a spacing slider / concentric), overview-first depth limit with an escape hatch, filter panel (datatype props / imports / orphans / disjointness), neighborhood focus + hop-expand, VOWL style mode, asserted-vs-inferred distinction, disjointness/equivalence rendering, CQ + reviewer overlays, mini-map, PNG/SVG export.
