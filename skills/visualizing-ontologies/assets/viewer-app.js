@@ -143,15 +143,34 @@
   const LARGE_GRAPH_THRESHOLD = 300;
 
   // ---- layouts ----
+  let spacing = 1.3;             // force-layout spread factor (user-adjustable)
+  let currentLayout = 'dagre';
+  // cytoscape's built-in cose, tuned to spread nodes far enough that they don't
+  // overlap: strong repulsion, overlap avoidance, generous edge length + component
+  // spacing. nodeRepulsion / idealEdgeLength / edgeElasticity MUST be functions —
+  // cose invokes them per node/edge.
+  function coseSpec(s) {
+    return {
+      name: 'cose', animate: false, randomize: true, fit: true, padding: 45,
+      nodeOverlap: 28, componentSpacing: 120 * s, gravity: 0.15,
+      numIter: 1500, coolingFactor: 0.98, initialTemp: 1200,
+      nodeRepulsion: function () { return 14000 * s; },
+      idealEdgeLength: function () { return 95 * s; },
+      edgeElasticity: function () { return 80; },
+    };
+  }
   const LAYOUTS = {
-    cose: {name: 'cose', animate: false},
-    fcose: {name: 'cose', animate: false},
-    dagre: {name: 'dagre', rankDir: 'BT', nodeSep: 20, rankSep: 40},
-    concentric: {name: 'concentric', minNodeSpacing: 20},
+    dagre: {name: 'dagre', rankDir: 'BT', nodeSep: 24, rankSep: 46},
+    concentric: {name: 'concentric', avoidOverlap: true},
   };
+  function layoutSpec(name) {
+    if (name === 'cose' || name === 'fcose') return coseSpec(spacing);
+    if (name === 'concentric') return {...LAYOUTS.concentric, minNodeSpacing: 22 * spacing};
+    return LAYOUTS[name] || coseSpec(spacing);
+  }
   function runLayout(name) {
-    const spec = LAYOUTS[name] || LAYOUTS.cose;
-    cy.layout(spec).run();
+    currentLayout = name;
+    cy.layout(layoutSpec(name)).run();
   }
   document.querySelectorAll('#graph-bar [data-layout]').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -160,6 +179,14 @@
       runLayout(btn.getAttribute('data-layout'));
     });
   });
+  // spacing slider — spread the force/concentric layout as far as the user likes
+  const spacingInput = document.getElementById('spacing');
+  if (spacingInput) {
+    spacingInput.addEventListener('input', (ev) => {
+      spacing = parseFloat(ev.target.value) || 1.3;
+      if (['cose', 'fcose', 'concentric'].includes(currentLayout)) runLayout(currentLayout);
+    });
+  }
 
   // ---- depth limit (overview-first) ----
   function applyDepth() {

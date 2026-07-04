@@ -162,6 +162,9 @@ aside.fig{grid-area:fig;border-left:1px solid var(--line);padding:26px 24px 60px
 #graph-bar button:hover{border-color:var(--accent);color:var(--accent-ink)}
 #graph-bar button.on{background:var(--accent);border-color:var(--accent);color:#fff}
 #graph-bar .grp{width:1px;height:20px;background:var(--line);margin:0 3px}
+.spacing-ctl{display:inline-flex;align-items:center;gap:6px;font-family:"IBM Plex Mono",monospace;
+  font-size:12px;color:var(--ink-soft);padding:0 4px}
+.spacing-ctl input[type="range"]{width:88px;accent-color:var(--accent);cursor:pointer}
 #cy{flex:1;min-height:0;position:relative}
 #graph-foot{display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:9px 20px;border-top:1px solid var(--line);
   font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--ink-soft)}

@@ -136,3 +136,11 @@ def test_vowl_mode_is_not_a_no_op():
     has_selector_label = bool(re.search(
         r'edge\[kind\s*=\s*"objectProperty"\][^;]*label', html))
     assert has_selector_label or "data(label)" in html
+
+
+def test_graph_has_spacing_control():
+    # Force layout must be tunable so nodes can be spread apart to avoid overlap.
+    html = render.render(MODEL, ASSETS)
+    assert 'id="spacing"' in html
+    assert "coseSpec" in html           # tuned cose spec exists
+    assert "nodeRepulsion" in html      # repulsion is actually configured
