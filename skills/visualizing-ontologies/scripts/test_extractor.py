@@ -38,3 +38,18 @@ def test_depth_and_orphans():
     # Topping/Country have no super and no sub-class -> orphans
     orphans = extractor.orphan_count(classes, edges)
     assert orphans == 2
+
+def test_object_property_edges():
+    edges = extractor.extract_object_property_edges(_graph())
+    hop = [e for e in edges if e["kind"] == "objectProperty"]
+    assert any(e["source"].endswith("Pizza") and e["target"].endswith("Topping") for e in hop)
+    assert all("onProperty" in e for e in hop)
+
+def test_restriction_edges_carry_quantifier():
+    edges = extractor.extract_restriction_edges(_graph())
+    some = [e for e in edges if e["quantifier"] == "some"]
+    allv = [e for e in edges if e["quantifier"] == "all"]
+    assert any(e["source"].endswith("Pizza") and e["target"].endswith("Topping") for e in some)
+    # VegetarianPizza's equivalentClass restriction is allValuesFrom
+    assert any(e["source"].endswith("VegetarianPizza") for e in allv)
+    assert all(e["kind"] == "restriction" for e in edges)

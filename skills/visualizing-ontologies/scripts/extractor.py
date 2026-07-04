@@ -94,3 +94,45 @@ def orphan_count(classes: list[dict], subclass_edges: list[dict]) -> int:
     has_child = {e["target"] for e in subclass_edges}
     connected = has_parent | has_child
     return sum(1 for c in classes if c["id"] not in connected)
+
+
+def extract_object_property_edges(g: Graph) -> list[dict]:
+    edges = []
+    for p in g.subjects(RDF.type, OWL.ObjectProperty):
+        if not isinstance(p, URIRef):
+            continue
+        for dom in g.objects(p, RDFS.domain):
+            for rng in g.objects(p, RDFS.range):
+                if isinstance(dom, URIRef) and isinstance(rng, URIRef):
+                    edges.append({
+                        "source": str(dom), "target": str(rng),
+                        "kind": "objectProperty", "onProperty": str(p),
+                        "label": _curie(g, p), "inferred": False,
+                    })
+    return edges
+
+
+def _restrictions_of(g: Graph, cls: URIRef):
+    """Yield (restriction_bnode) that `cls` is subClassOf or equivalentClass to."""
+    for pred in (RDFS.subClassOf, OWL.equivalentClass):
+        for o in g.objects(cls, pred):
+            if (o, RDF.type, OWL.Restriction) in g:
+                yield o
+
+
+def extract_restriction_edges(g: Graph) -> list[dict]:
+    edges = []
+    quant = {OWL.someValuesFrom: "some", OWL.allValuesFrom: "all"}
+    for cls in _named_classes(g):
+        for r in _restrictions_of(g, cls):
+            on_prop = next(g.objects(r, OWL.onProperty), None)
+            for owl_q, name in quant.items():
+                for filler in g.objects(r, owl_q):
+                    if isinstance(filler, URIRef):
+                        edges.append({
+                            "source": str(cls), "target": str(filler),
+                            "kind": "restriction",
+                            "onProperty": str(on_prop) if on_prop else None,
+                            "quantifier": name, "inferred": False,
+                        })
+    return edges
