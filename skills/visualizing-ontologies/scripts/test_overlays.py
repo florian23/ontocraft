@@ -39,3 +39,21 @@ def test_apply_cqs_maps_by_local_name():
     assert "CQ-01" in by[":Pizza"]
     assert "CQ-02" in by[":VegetarianPizza"]
     assert by[":Country"] == []          # never referenced -> unmapped
+
+def test_parse_findings_extracts_code_severity_term():
+    fs = overlays.parse_findings("testdata/mini-review.md")
+    codes = {f["code"] for f in fs}
+    assert {"P08", "P22"} == codes
+    p08 = next(f for f in fs if f["code"] == "P08")
+    assert p08["severity"] == "important"
+    assert "Pizza" in p08["terms"]
+
+def test_apply_findings_maps_to_nodes():
+    fs = overlays.parse_findings("testdata/mini-review.md")
+    nodes = [
+        {"id": "x#Pizza", "curie": ":Pizza", "findings": []},
+        {"id": "x#Topping", "curie": ":Topping", "findings": []},
+    ]
+    overlays.apply_findings(nodes, fs)
+    pizza = next(n for n in nodes if n["curie"] == ":Pizza")
+    assert any(f["code"] == "P08" and f["severity"] == "important" for f in pizza["findings"])

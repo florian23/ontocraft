@@ -52,3 +52,34 @@ def apply_cqs(nodes: list[dict], cqs: list[dict]) -> None:
         for cq in cqs:
             if word.search(cq["text"]) and cq["id"] not in n["cqs"]:
                 n["cqs"].append(cq["id"])
+
+
+_CODE_RE = re.compile(r"\b([PL]\d{1,3})\b")
+_SEV_RE = re.compile(r"\[(Critical|Important|Minor|Nitpick)\]", re.IGNORECASE)
+_TERM_RE = re.compile(r"`([^`]+)`")
+
+
+def parse_findings(review_md_path: str) -> list[dict]:
+    text = Path(review_md_path).read_text(encoding="utf-8")
+    out = []
+    for line in text.splitlines():
+        code = _CODE_RE.search(line)
+        if not code:
+            continue
+        sev = _SEV_RE.search(line)
+        terms = [_local_names(t) for t in _TERM_RE.findall(line)]
+        out.append({
+            "code": code.group(1),
+            "severity": sev.group(1).lower() if sev else "minor",
+            "terms": terms,
+            "text": line.strip("-* ").strip(),
+        })
+    return out
+
+
+def apply_findings(nodes: list[dict], findings: list[dict]) -> None:
+    for n in nodes:
+        local = _local_names(n["curie"])
+        for f in findings:
+            if local and local in f["terms"]:
+                n["findings"].append({"code": f["code"], "severity": f["severity"], "text": f["text"]})
