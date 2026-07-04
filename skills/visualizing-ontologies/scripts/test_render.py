@@ -37,3 +37,15 @@ def test_embedded_json_parses_to_model():
     data = json.loads(m.group(1))              # <\/ is a valid JSON escape for /
     assert len(data["nodes"]) == len(MODEL["nodes"])
     assert data["nodes"][0]["curie"] == ":Pizza"
+
+
+def test_generated_html_has_toolbar_and_edge_styles():
+    html = render.render(MODEL, ASSETS)
+    for hook in ['id="cy"', 'id="detail"', 'id="tree"', 'data-layout="dagre"',
+                 'data-action="toggle-vowl"', 'id="search"']:
+        assert hook in html, f"missing UI hook: {hook}"
+
+def test_app_js_defines_four_edge_kinds_styling():
+    html = render.render(MODEL, ASSETS)
+    for kind in ["subClassOf", "restriction", "disjointWith", "equivalentClass", "inferred"]:
+        assert kind in html, f"edge kind not styled: {kind}"

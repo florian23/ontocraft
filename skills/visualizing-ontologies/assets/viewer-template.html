@@ -7,7 +7,32 @@
 <style>/*{{APP_CSS}}*/</style>
 </head>
 <body>
-<div id="app"><div id="cy"></div></div>
+<div id="app" data-theme="dark">
+  <header id="bar">
+    <span class="brand">◆ ontocraft viewer</span>
+    <input id="search" placeholder="Suche…" aria-label="Suche">
+    <button data-layout="fcose" class="on">Force</button>
+    <button data-layout="dagre">Hierarchie</button>
+    <button data-layout="concentric">Concentric</button>
+    <button data-action="toggle-filter">⛃ Filter</button>
+    <button data-action="toggle-vowl">VOWL</button>
+    <button data-action="toggle-inferred" class="on">Inferred</button>
+    <button data-action="export">⇩ PNG</button>
+    <button data-action="export-svg">SVG</button>
+    <button data-action="toggle-theme">🌙</button>
+  </header>
+  <aside id="tree" aria-label="Taxonomie-Navigator"></aside>
+  <main id="cy"></main>
+  <section id="detail" aria-label="Detail"></section>
+  <footer id="foot"><span id="legend"></span><span id="stats"></span>
+    <span id="overlays">
+      <button data-action="toggle-cq" class="on">CQ-Overlay</button>
+      <button data-action="toggle-findings" class="on">Reviewer-Overlay</button>
+    </span>
+  </footer>
+  <div id="minimap"></div>
+  <div id="filter-panel" hidden></div>
+</div>
 <script>/*{{VENDOR_JS}}*/</script>
 <script>window.__ONTO__ = /*{{DATA_JSON}}*/;</script>
 <script>/*{{APP_JS}}*/</script>
