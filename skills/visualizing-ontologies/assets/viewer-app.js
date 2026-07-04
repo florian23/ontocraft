@@ -69,5 +69,100 @@
     '<b style="color:#5b8def">●</b> eigen &nbsp; <b style="color:#3aa675">●</b> importiert &nbsp; ' +
     '<b style="color:#e8c14a">▮</b> datatype &nbsp; <b style="color:#b98cff">– –</b> inferred';
 
+  const LARGE_GRAPH_THRESHOLD = 300;
+
+  // ---- layouts ----
+  const LAYOUTS = {
+    cose: {name: 'cose', animate: false},
+    fcose: {name: 'cose', animate: false},
+    dagre: {name: 'dagre', rankDir: 'BT', nodeSep: 20, rankSep: 40},
+    concentric: {name: 'concentric', minNodeSpacing: 20},
+  };
+  function runLayout(name) {
+    const spec = LAYOUTS[name] || LAYOUTS.cose;
+    cy.layout(spec).run();
+  }
+  document.querySelectorAll('#bar [data-layout]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#bar [data-layout]').forEach(b => b.classList.remove('on'));
+      btn.classList.add('on');
+      runLayout(btn.getAttribute('data-layout'));
+    });
+  });
+
+  // ---- live search ----
+  document.getElementById('search').addEventListener('input', (ev) => {
+    const q = ev.target.value.trim().toLowerCase();
+    cy.batch(() => {
+      if (!q) { cy.elements().removeClass('dimmed hl'); return; }
+      cy.nodes().forEach(n => {
+        const hit = (n.data('name') || '').toLowerCase().includes(q);
+        n.toggleClass('hl', hit); n.toggleClass('dimmed', !hit);
+      });
+      cy.edges().addClass('dimmed');
+    });
+  });
+
+  // ---- neighborhood focus + hop-expand ----
+  let focusRoot = null;
+  function focusNeighborhood(node) {
+    focusRoot = node;
+    const keep = node.closedNeighborhood();
+    cy.batch(() => {
+      cy.elements().addClass('dimmed');
+      keep.removeClass('dimmed');
+    });
+  }
+  function hopExpand() {
+    if (!focusRoot) return;
+    const grown = focusRoot.closedNeighborhood().closedNeighborhood();
+    grown.removeClass('dimmed');
+  }
+  cy.on('tap', 'node', (ev) => { showDetail(ev.target); });   // showDetail defined in Task 18
+  cy.on('taphold', 'node', (ev) => focusNeighborhood(ev.target));
+  cy.on('dbltap', 'node', () => hopExpand());
+
+  // ---- filter panel ----
+  const FILTERS = {datatype: true, imports: true, orphans: true, disjoint: true};
+  function applyFilter() {
+    cy.batch(() => {
+      cy.nodes('[kind = "datatypeProperty"]').style('display', FILTERS.datatype ? 'element' : 'none');
+      cy.nodes('[ns *= "external"]').style('display', FILTERS.imports ? 'element' : 'none');
+      cy.edges('[kind = "disjointWith"]').style('display', FILTERS.disjoint ? 'element' : 'none');
+      // orphans: nodes with no connected edges
+      cy.nodes().forEach(n => {
+        if (n.connectedEdges().length === 0)
+          n.style('display', FILTERS.orphans ? 'element' : 'none');
+      });
+    });
+  }
+  const fp = document.getElementById('filter-panel');
+  fp.innerHTML = Object.keys(FILTERS).map(k =>
+    `<label style="display:block"><input type="checkbox" data-f="${k}" checked> ${k}</label>`).join('');
+  fp.querySelectorAll('input[data-f]').forEach(cb =>
+    cb.addEventListener('change', () => { FILTERS[cb.dataset.f] = cb.checked; applyFilter(); }));
+  document.querySelector('[data-action="toggle-filter"]').addEventListener('click', () => {
+    fp.hidden = !fp.hidden;
+  });
+
+  // ---- mini-map (lightweight overview via a second cy instance) ----
+  function buildMinimap() {
+    const mini = cytoscape({container: document.getElementById('minimap'),
+      elements: cy.elements().jsons(), style: cy.style().json(),
+      layout: {name: 'grid'}, userZoomingEnabled: false, userPanningEnabled: false, autoungrabify: true});
+    mini.fit();
+  }
+
+  // ---- large-graph guard: don't open in force-chaos ----
+  if (cy.nodes().length > LARGE_GRAPH_THRESHOLD) {
+    runLayout('dagre');                                  // hierarchical, not force
+    FILTERS.datatype = false; applyFilter();
+    document.getElementById('stats').insertAdjacentHTML('beforeend',
+      ` · ⚠ ${cy.nodes().length} Knoten — Start gefiltert/hierarchisch`);
+  } else {
+    runLayout('cose');
+  }
+  buildMinimap();
+
   window.__viewer = {cy};   // handle for later tasks
 })();

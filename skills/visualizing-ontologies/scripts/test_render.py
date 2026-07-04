@@ -49,3 +49,9 @@ def test_app_js_defines_four_edge_kinds_styling():
     html = render.render(MODEL, ASSETS)
     for kind in ["subClassOf", "restriction", "disjointWith", "equivalentClass", "inferred"]:
         assert kind in html, f"edge kind not styled: {kind}"
+
+def test_app_has_focus_filter_and_large_graph_guard():
+    html = render.render(MODEL, ASSETS)
+    for token in ['LARGE_GRAPH_THRESHOLD', 'function focusNeighborhood', 'dagre',
+                  'function applyFilter', 'concentric']:
+        assert token in html, f"missing behavior: {token}"
