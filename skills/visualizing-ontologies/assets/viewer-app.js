@@ -242,9 +242,14 @@
   }
 
   // ---- overview-first default: hierarchical, noise off, depth-limited — at ALL sizes ----
-  runLayout('dagre');       // hierarchical, not force — required unconditionally (item 1)
+  // IMPORTANT ordering: hide FIRST, then lay out. Cytoscape excludes display:none
+  // elements from layout + fit, so the viewport frames only the visible subgraph.
+  // Laying out before hiding leaves the visible nodes scattered across a full-graph
+  // layout and mostly off-screen (looks empty).
   applyFilter();            // datatype/imports/orphans hidden, disjoint kept (item 2)
   applyDepth();             // only depth <= INITIAL_DEPTH shown (item 3)
+  runLayout('dagre');       // hierarchical layout over the VISIBLE nodes (item 1)
+  cy.fit(cy.elements(':visible'), 40);   // frame the visible subgraph
   {
     const stats = document.getElementById('stats');
     let hint = ` · zeigt Ebenen 0–${INITIAL_DEPTH}`;
@@ -286,28 +291,49 @@
        ${overlayFind?`<div class="row"><b>reviewer</b><br>${find}</div>`:''}`;
   }
 
-  // ---- tree navigator (subClassOf) ----
+  // ---- tree navigator (subClassOf) — collapsible, collapsed to roots by default ----
   function buildTree() {
     const kids = {};
-    M.edges.filter(e => e.kind === 'subClassOf').forEach(e => {
+    M.edges.filter(e => e.kind === 'subClassOf' && !e.inferred).forEach(e => {
       (kids[e.target] = kids[e.target] || []).push(e.source);
     });
-    const childIds = new Set(M.edges.filter(e=>e.kind==='subClassOf').map(e=>e.source));
+    const childIds = new Set(Object.values(kids).flat());
     const roots = M.nodes.filter(n => n.kind==='class' && !childIds.has(n.id)).map(n=>n.id);
     const seen = new Set();
+    const nameOf = (id) => {
+      const n = NODE_BY_ID[id];
+      return n ? ((n.label && (n.label.en || Object.values(n.label)[0])) || n.curie) : id;
+    };
     function render(id, depth) {
       if (seen.has(id)) return ''; seen.add(id);
-      const n = NODE_BY_ID[id]; if (!n) return '';
-      const name = (n.label&&(n.label.en||Object.values(n.label)[0]))||n.curie;
-      let html = `<div class="tree-node" data-id="${esc(id)}" style="padding-left:${depth*12}px">• ${esc(name)}</div>`;
-      (kids[id]||[]).forEach(k => html += render(k, depth+1));
-      return html;
+      const children = kids[id] || [];
+      const has = children.length > 0;
+      const caret = has ? '<span class="tw">▸</span>' : '<span class="tw leaf">•</span>';
+      const childHtml = children.map(k => render(k, depth+1)).join('');
+      // default COLLAPSED: children hidden until the user expands (overview-first)
+      return `<div class="tree-item">`
+        + `<div class="tree-node" data-id="${esc(id)}" style="padding-left:${depth*12}px">${caret}${esc(nameOf(id))}</div>`
+        + (has ? `<div class="tree-children" hidden>${childHtml}</div>` : '')
+        + `</div>`;
     }
     document.getElementById('tree').innerHTML = roots.map(r => render(r, 0)).join('');
     document.querySelectorAll('#tree .tree-node').forEach(el =>
       el.addEventListener('click', () => {
+        // expand/collapse this node's own children
+        const box = el.parentElement.querySelector(':scope > .tree-children');
+        if (box) {
+          const collapsed = box.hasAttribute('hidden');
+          if (collapsed) box.removeAttribute('hidden'); else box.setAttribute('hidden', '');
+          const tw = el.querySelector('.tw');
+          if (tw && !tw.classList.contains('leaf')) tw.textContent = collapsed ? '▾' : '▸';
+        }
+        // reveal + center the node in the graph (even if depth/filter had hidden it)
         const node = cy.getElementById(el.dataset.id);
-        if (node.nonempty()) { cy.animate({center:{eles:node}, zoom:1.5}); showDetail(node); }
+        if (node.nonempty()) {
+          node.removeClass('depth-hidden filter-hidden');
+          cy.animate({center: {eles: node}, zoom: 1.5});
+          showDetail(node);
+        }
       }));
   }
 

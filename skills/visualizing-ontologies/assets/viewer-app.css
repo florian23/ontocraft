@@ -2,6 +2,9 @@
   --own:#5b8def;--ext:#3aa675;--dtype:#e8c14a;--inferred:#b98cff;--disjoint:#e05c6e;--accent:#D97757}
 [data-theme="light"]{--bg:#f7f8fb;--panel:#fff;--line:#e2e6ee;--fg:#1b2030;--muted:#66708a}
 *{box-sizing:border-box}html,body{margin:0;height:100%}
+[hidden]{display:none!important}
+.tw{display:inline-block;width:14px;text-align:center;color:var(--muted)}
+.tw.leaf{color:var(--muted);opacity:.6}
 #app{display:grid;height:100vh;grid-template:"bar bar bar" auto "tree cy detail" 1fr "foot foot foot" auto
   /180px 1fr 240px;background:var(--bg);color:var(--fg);font-family:system-ui,sans-serif;font-size:13px}
 #bar{grid-area:bar;display:flex;gap:8px;align-items:center;padding:8px 12px;background:var(--panel);flex-wrap:wrap}

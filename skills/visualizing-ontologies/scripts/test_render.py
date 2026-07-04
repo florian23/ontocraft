@@ -80,6 +80,10 @@ def test_overview_first_default_view():
     assert re.search(r'data-layout="dagre"[^>]*class="on"', html) or \
            re.search(r'class="on"[^>]*data-layout="dagre"', html)
     assert "runLayout('dagre')" in html
+    # layout must fit to the VISIBLE subgraph after hiding (else the graph looks empty)
+    assert "cy.fit(cy.elements(':visible')" in html
+    # tree navigator is collapsible and collapsed by default
+    assert 'class="tree-children" hidden' in html
 
 
 def test_vowl_mode_is_not_a_no_op():
