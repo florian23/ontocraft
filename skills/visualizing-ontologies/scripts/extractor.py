@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from rdflib import Graph, RDF, RDFS, OWL, URIRef
 from rdflib.namespace import SKOS
+from rdflib.namespace import SH
 
 
 def _curie(g: Graph, uri: URIRef) -> str:
@@ -189,3 +190,98 @@ def extract_broader_edges(g: Graph) -> list[dict]:
         if isinstance(s, URIRef) and isinstance(o, URIRef):
             edges.append({"source": str(s), "target": str(o), "kind": "broader", "inferred": False})
     return edges
+
+
+def _own_namespace(g: Graph) -> str | None:
+    onto = next(g.subjects(RDF.type, OWL.Ontology), None)
+    if isinstance(onto, URIRef):
+        s = str(onto)
+        return s if s.endswith(("#", "/")) else s + "#"
+    default = dict(g.namespaces()).get("")
+    return str(default) if default else None
+
+
+def _apply_namespace(nodes: list[dict], own: str | None, g: Graph) -> None:
+    for n in nodes:
+        if own and n["id"].startswith(own):
+            n["namespace"] = "own"
+        else:
+            prefix = n["curie"].split(":")[0] if ":" in n["curie"] else "ext"
+            n["namespace"] = f"external:{prefix}"
+
+
+def _shacl_targets(g: Graph) -> set[str]:
+    targets = set()
+    for shape in g.subjects(RDF.type, SH.NodeShape):
+        for t in g.objects(shape, SH.targetClass):
+            if isinstance(t, URIRef):
+                targets.add(str(t))
+    return targets
+
+
+def build_model(g: Graph, inferred: set | None = None) -> dict:
+    inferred = inferred or set()
+    classes = extract_classes(g)
+    concepts = extract_concepts(g)
+    dtypes = extract_datatype_properties(g)
+
+    shaped = _shacl_targets(g)
+    for n in classes:
+        n["hasShape"] = n["id"] in shaped
+
+    own = _own_namespace(g)
+    _apply_namespace(classes + concepts, own, g)
+
+    sub_edges = extract_subclass_edges(g, inferred)
+    # Inferred-only subsumptions are NOT in g (they were derived in the reasoner's
+    # throw-away expanded graph) — add them explicitly so the viewer can show them.
+    asserted_pairs = {(e["source"], e["target"]) for e in sub_edges}
+    for s, o in inferred:
+        if (s, o) not in asserted_pairs:
+            sub_edges.append({"source": s, "target": o, "kind": "subClassOf", "inferred": True})
+
+    # Datatype properties attach to their domain class as "attribute" edges so
+    # they don't float as orphan nodes (spec §6.3).
+    dtype_edges = [{"source": d["domain"], "target": d["id"], "kind": "attribute"}
+                   for d in dtypes if d.get("domain")]
+
+    edges = (sub_edges
+             + extract_restriction_edges(g)
+             + extract_object_property_edges(g)
+             + extract_axiom_edges(g)
+             + extract_broader_edges(g)
+             + dtype_edges)
+
+    flavors = []
+    if classes:
+        flavors.append("owl")
+    if concepts:
+        flavors.append("skos")
+    if shaped:
+        flavors.append("shacl")
+
+    nodes = classes + concepts + [
+        {**d, "namespace": "own", "defined": False, "primitive": True,
+         "deprecated": False, "comment": None, "hasShape": False, "cqs": [], "findings": []}
+        for d in dtypes
+    ]
+
+    return {
+        "meta": {
+            "source": None,               # set by viz.py
+            "reasoned": bool(inferred),
+            "flavors": flavors,
+            "prefixes": {p: str(u) for p, u in g.namespaces()},
+            "ownNamespace": own,
+            "counts": {
+                "classes": len(classes),
+                "objectProps": sum(1 for _ in g.subjects(RDF.type, OWL.ObjectProperty)),
+                "datatypeProps": len(dtypes),
+                "axioms": len(g),
+                "maxDepth": max_depth(sub_edges),
+                "orphans": orphan_count(classes, sub_edges),
+            },
+        },
+        "nodes": nodes,
+        "edges": edges,
+    }

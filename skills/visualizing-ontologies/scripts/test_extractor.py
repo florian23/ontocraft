@@ -98,3 +98,46 @@ def test_skos_concepts_and_broader():
     pairs = {(e["source"].split("#")[-1], e["target"].split("#")[-1]) for e in edges}
     assert pairs == {("DE", "EU"), ("BY", "DE")}
     assert all(e["kind"] == "broader" for e in edges)
+
+def test_shacl_target_marks_class():
+    g = Graph(); g.parse("testdata/shacl-mini.ttl", format="turtle")
+    model = extractor.build_model(g)
+    pizza = next(n for n in model["nodes"] if n["curie"] == ":Pizza")
+    assert pizza["hasShape"] is True
+    assert "shacl" in model["meta"]["flavors"]
+
+def test_build_model_shape_and_counts():
+    g = _graph()
+    model = extractor.build_model(g)
+    assert set(model.keys()) == {"meta", "nodes", "edges"}
+    m = model["meta"]
+    assert m["counts"]["classes"] == 6
+    assert m["counts"]["objectProps"] == 1
+    assert m["counts"]["datatypeProps"] == 1
+    assert m["counts"]["maxDepth"] == 2
+    assert m["counts"]["axioms"] == len(g)
+    # edge kinds present
+    kinds = {e["kind"] for e in model["edges"]}
+    assert {"subClassOf", "restriction", "objectProperty", "disjointWith"} <= kinds
+    assert "owl" in m["flavors"]
+
+def test_namespace_classification():
+    g = _graph()
+    model = extractor.build_model(g)
+    assert all(n["namespace"] == "own" for n in model["nodes"] if n["kind"] == "class")
+    assert model["meta"]["ownNamespace"] == "http://ex.org/onto#"
+
+def test_build_model_appends_inferred_only_edges():
+    g = _graph()
+    # simulate a reasoner result: Margherita ⊑ Food is entailed but not asserted
+    fake_inferred = {("http://ex.org/onto#Margherita", "http://ex.org/onto#Food")}
+    model = extractor.build_model(g, fake_inferred)
+    inf = [e for e in model["edges"] if e["kind"] == "subClassOf" and e.get("inferred")]
+    assert any(e["source"].endswith("Margherita") and e["target"].endswith("Food") for e in inf)
+    assert model["meta"]["reasoned"] is True
+
+def test_datatype_attribute_edges_connect_to_domain():
+    model = extractor.build_model(_graph())
+    attr = [e for e in model["edges"] if e["kind"] == "attribute"]
+    # :calories has domain :Food
+    assert any(e["target"].endswith("calories") and e["source"].endswith("Food") for e in attr)
