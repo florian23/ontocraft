@@ -46,6 +46,12 @@ Create a TodoWrite task for each, complete in order:
 9. **Fix critical/important reviewer findings** — back to Gate 1, loop
 10. **Surface minor/nitpick reviewer findings** — to user, ask one decision at a time
 11. **Hand over** the validated artifact + `review.md` (written to `docs/ontocraft/review/<YYYY-MM-DD>-<feature-slug>-review.md`, sharing the same date+slug as the design/plan)
+12. **Offer the viewer (optional)** — once all three gates pass, offer to generate the
+    interactive viewer with the `visualizing-ontologies` skill:
+    *"Alle drei Gates sind grün. Soll ich einen interaktiven HTML-Viewer der Ontologie erzeugen? (a) ja / (b) nein"*
+    On (a): invoke `visualizing-ontologies` with the produced `.ttl` and the shared `<date>-<slug>`
+    (so CQ + reviewer overlays are auto-populated from the paired design.md/review.md).
+    This is a pure add-on — it never gates or blocks handover.
 
 ## Validation Harness — Three Gates, One Loop
 
