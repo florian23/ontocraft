@@ -86,6 +86,21 @@ def test_overview_first_default_view():
     assert 'class="tree-children" hidden' in html
 
 
+def test_fonts_are_embedded_offline():
+    # Fonts must be baked in as base64 @font-face rules, not linked externally.
+    html = render.render(MODEL, ASSETS)
+    assert "@font-face" in html
+    assert "data:font/woff2;base64," in html
+
+
+def test_fonts_have_no_external_google_refs():
+    # Proves the font embedding is truly offline: no Google Fonts host appears
+    # anywhere in the generated document.
+    html = render.render(MODEL, ASSETS)
+    assert "fonts.googleapis.com" not in html
+    assert "fonts.gstatic.com" not in html
+
+
 def test_vowl_mode_is_not_a_no_op():
     html = render.render(MODEL, ASSETS)
     # the two branches of applyVowl's ellipse-shape ternary used to be identical
