@@ -1,0 +1,5 @@
+@prefix :    <http://ex.org/onto#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+
+:Pizza a owl:Class .
+:Pie   a owl:Class ; owl:equivalentClass :Pizza .

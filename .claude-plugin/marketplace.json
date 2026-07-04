@@ -8,8 +8,8 @@
   "plugins": [
     {
       "name": "ontocraft",
-      "description": "Three chained skills for OWL/RDF/SHACL/SKOS work: designing → planning (Mermaid classDiagram + 5-step [RGR]/[PLAIN] tasks) → implementing (three-gate validation: validate.py + run_tests.py goldstandard fixtures + reviewer agent). Superpowers-style dated/named output paths for design/plan/review. Methodology-driven (Ontology Development 101) with subagent-driven dispatch.",
-      "version": "0.5.0",
+      "description": "Three chained skills for OWL/RDF/SHACL/SKOS work: designing → planning (Mermaid classDiagram + 5-step [RGR]/[PLAIN] tasks) → implementing (three-gate validation: validate.py + run_tests.py goldstandard fixtures + reviewer agent). Superpowers-style dated/named output paths for design/plan/review. Methodology-driven (Ontology Development 101) with subagent-driven dispatch. visualizing-ontologies (optional 4th skill: rdflib → one self-contained offline HTML viewer with two switchable views — a 'Codex' reader that renders each class as typeset, plain-language axioms/labels and an interactive Cytoscape.js graph — plus CQ + reviewer overlays; embedded fonts, no server/npm).",
+      "version": "0.6.0",
       "source": "./",
       "author": {
         "name": "Florian Thiemer",

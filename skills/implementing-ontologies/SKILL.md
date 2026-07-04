@@ -37,7 +37,7 @@ Create a TodoWrite task for each, complete in order:
      before assuming plan or task is wrong (per
      `subagent-driven-development` SKILL.md Z. 113-114)
    - On `DONE_WITH_CONCERNS`: stop, surface concern to user one-question-per-turn:
-     *"Klasse X hat folgenden Konzern: <…>. (a) Test fixen / (b) plan.md anpassen / (c) Klasse skippen"*
+     *"Class X has the following concern: <…>. (a) fix the test / (b) adjust plan.md / (c) skip the class"*
 4. **Run Gate 1** — `validate.py` after each meaningful chunk (typically every 3–5 tasks)
 5. **Fix Gate 1 issues silently** — re-run until clean
 6. **Run Gate 2** — `run_tests.py --all` once Gate 1 is clean
@@ -46,6 +46,12 @@ Create a TodoWrite task for each, complete in order:
 9. **Fix critical/important reviewer findings** — back to Gate 1, loop
 10. **Surface minor/nitpick reviewer findings** — to user, ask one decision at a time
 11. **Hand over** the validated artifact + `review.md` (written to `docs/ontocraft/review/<YYYY-MM-DD>-<feature-slug>-review.md`, sharing the same date+slug as the design/plan)
+12. **Offer the viewer (optional)** — once all three gates pass, offer to generate the
+    interactive viewer with the `visualizing-ontologies` skill:
+    *"All three gates are green. Shall I generate an interactive HTML viewer of the ontology with the `visualizing-ontologies` skill? (a) yes / (b) no"*
+    On (a): invoke `visualizing-ontologies` with the produced `.ttl` and the shared `<date>-<slug>`
+    (so CQ + reviewer overlays are auto-populated from the paired design.md/review.md).
+    This is a pure add-on — it never gates or blocks handover.
 
 ## Validation Harness — Three Gates, One Loop
 
