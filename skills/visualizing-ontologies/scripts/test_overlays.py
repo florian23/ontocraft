@@ -20,3 +20,22 @@ def test_discover_doc_ambiguous_returns_none(tmp_path):
     (d / "2026-07-04-pizza-review.md").write_text("x")
     (d / "2026-07-05-pizza-review.md").write_text("x")
     assert overlays.discover_doc(tmp_path, "pizza", "review") is None
+
+def test_parse_cqs_extracts_id_and_text():
+    cqs = overlays.parse_cqs("testdata/mini-design.md")
+    ids = {c["id"] for c in cqs}
+    assert {"CQ-01", "CQ-02", "CQ-03"} == ids
+    assert any("vegetarisch" in c["text"] for c in cqs)
+
+def test_apply_cqs_maps_by_local_name():
+    cqs = overlays.parse_cqs("testdata/mini-design.md")
+    nodes = [
+        {"id": "http://ex.org/onto#Pizza", "curie": ":Pizza", "cqs": []},
+        {"id": "http://ex.org/onto#VegetarianPizza", "curie": ":VegetarianPizza", "cqs": []},
+        {"id": "http://ex.org/onto#Country", "curie": ":Country", "cqs": []},
+    ]
+    overlays.apply_cqs(nodes, cqs)
+    by = {n["curie"]: n["cqs"] for n in nodes}
+    assert "CQ-01" in by[":Pizza"]
+    assert "CQ-02" in by[":VegetarianPizza"]
+    assert by[":Country"] == []          # never referenced -> unmapped
