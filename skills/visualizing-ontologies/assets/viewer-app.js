@@ -1,6 +1,11 @@
 (function () {
   const M = window.__ONTO__ || {nodes: [], edges: [], meta: {counts: {}}};
 
+  // Declared up front (not just before use) so showDetail — referenced by the
+  // Task 17 tap handler and defined below — never hits a temporal-dead-zone
+  // access on these `let` bindings.
+  let overlayCQ = true, overlayFind = true;
+
   // ---- build Cytoscape elements from the model ----
   const elements = [];
   for (const n of M.nodes) {
@@ -163,6 +168,81 @@
     runLayout('cose');
   }
   buildMinimap();
+
+  // ---- detail panel ----
+  const NODE_BY_ID = Object.fromEntries(M.nodes.map(n => [n.id, n]));
+  function esc(s){return (s==null?'':String(s)).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+  function showDetail(node) {
+    const n = NODE_BY_ID[node.id()]; if (!n) return;
+    const labels = Object.entries(n.label||{}).map(([l,t])=>`„${esc(t)}"@${l}`).join(' · ') || '—';
+    const outEdges = M.edges.filter(e => e.source === n.id);
+    const ax = outEdges.map(e => {
+      const t = (NODE_BY_ID[e.target]||{}).curie || e.target.split('#').pop();
+      if (e.kind==='subClassOf') return `⊑ ${esc(t)}${e.inferred?' <i>(inferred)</i>':''}`;
+      if (e.kind==='restriction') return `${esc(e.onProperty? e.onProperty.split('#').pop():'')} ${e.quantifier} ${esc(t)}`;
+      if (e.kind==='disjointWith') return `⊘ disjointWith ${esc(t)}`;
+      if (e.kind==='equivalentClass') return `≡ ${esc(t)}`;
+      return `${e.kind} ${esc(t)}`;
+    });
+    const badge = n.defined ? '<span style="background:#3aa675;color:#fff;padding:1px 5px;border-radius:8px;font-size:9px">defined</span>'
+                            : '<span style="background:#6f7890;color:#fff;padding:1px 5px;border-radius:8px;font-size:9px">primitive</span>';
+    const cq = (n.cqs&&n.cqs.length) ? n.cqs.map(esc).join(', ') : '—';
+    const find = (n.findings&&n.findings.length)
+      ? n.findings.map(f=>`⚠ ${esc(f.code)} <small>(${esc(f.severity)})</small>`).join('<br>') : '—';
+    document.getElementById('detail').innerHTML =
+      `<h4 style="color:#D97757;margin:0 0 4px">${esc(n.curie)}</h4>${badge}
+       <div class="row"><b>labels</b><br>${labels}</div>
+       ${n.comment?`<div class="row"><b>comment</b><br>${esc(n.comment)}</div>`:''}
+       <div class="row"><b>axioms</b><br>${ax.join('<br>')||'—'}</div>
+       ${overlayCQ?`<div class="row"><b>CQ-coverage</b><br>${cq}</div>`:''}
+       ${overlayFind?`<div class="row"><b>reviewer</b><br>${find}</div>`:''}`;
+  }
+
+  // ---- tree navigator (subClassOf) ----
+  function buildTree() {
+    const kids = {};
+    M.edges.filter(e => e.kind === 'subClassOf').forEach(e => {
+      (kids[e.target] = kids[e.target] || []).push(e.source);
+    });
+    const childIds = new Set(M.edges.filter(e=>e.kind==='subClassOf').map(e=>e.source));
+    const roots = M.nodes.filter(n => n.kind==='class' && !childIds.has(n.id)).map(n=>n.id);
+    const seen = new Set();
+    function render(id, depth) {
+      if (seen.has(id)) return ''; seen.add(id);
+      const n = NODE_BY_ID[id]; if (!n) return '';
+      const name = (n.label&&(n.label.en||Object.values(n.label)[0]))||n.curie;
+      let html = `<div class="tree-node" data-id="${esc(id)}" style="padding-left:${depth*12}px">• ${esc(name)}</div>`;
+      (kids[id]||[]).forEach(k => html += render(k, depth+1));
+      return html;
+    }
+    document.getElementById('tree').innerHTML = roots.map(r => render(r, 0)).join('');
+    document.querySelectorAll('#tree .tree-node').forEach(el =>
+      el.addEventListener('click', () => {
+        const node = cy.getElementById(el.dataset.id);
+        if (node.nonempty()) { cy.animate({center:{eles:node}, zoom:1.5}); showDetail(node); }
+      }));
+  }
+
+  // ---- overlay toggles ----
+  function refreshOverlayMarks() {
+    cy.batch(() => {
+      cy.nodes().forEach(nd => {
+        const n = NODE_BY_ID[nd.id()]; if (!n) return;
+        const hasFind = overlayFind && n.findings && n.findings.length;
+        nd.style('border-color', hasFind ? '#e05c6e' : (n.defined ? '#8effc8' : '#00000000'));
+        nd.style('border-width', hasFind || n.defined ? 3 : 0);
+      });
+    });
+  }
+  document.querySelector('[data-action="toggle-cq"]').addEventListener('click', (ev)=>{
+    overlayCQ=!overlayCQ; ev.target.classList.toggle('on',overlayCQ);
+  });
+  document.querySelector('[data-action="toggle-findings"]').addEventListener('click', (ev)=>{
+    overlayFind=!overlayFind; ev.target.classList.toggle('on',overlayFind); refreshOverlayMarks();
+  });
+
+  buildTree();
+  refreshOverlayMarks();
 
   window.__viewer = {cy};   // handle for later tasks
 })();

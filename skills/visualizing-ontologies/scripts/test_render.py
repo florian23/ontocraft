@@ -55,3 +55,9 @@ def test_app_has_focus_filter_and_large_graph_guard():
     for token in ['LARGE_GRAPH_THRESHOLD', 'function focusNeighborhood', 'dagre',
                   'function applyFilter', 'concentric']:
         assert token in html, f"missing behavior: {token}"
+
+def test_app_has_detail_and_overlays():
+    html = render.render(MODEL, ASSETS)
+    for token in ['function showDetail', 'function buildTree', 'cqs', 'findings',
+                  'toggle-cq', 'toggle-findings']:
+        assert token in html, f"missing: {token}"
