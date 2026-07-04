@@ -86,6 +86,31 @@ def test_overview_first_default_view():
     assert 'class="tree-children" hidden' in html
 
 
+def test_reader_view_is_default_and_present():
+    # The editorial "Codex" reader is view #1 (default visible); the graph is
+    # now the second tab. Both live in one shell.
+    html = render.render(MODEL, ASSETS)
+    assert 'id="reader"' in html                       # reader pane exists
+    assert 'id="graph-view"' in html                   # graph is the second view
+    # segmented Lesen / Graph toggle
+    assert 'data-view="reader"' in html
+    assert 'data-view="graph"' in html
+    assert "Lesen" in html and "Graph" in html
+    # the reader render function this task introduces
+    assert "function renderEntry" in html
+    # reader is the one marked active on load (graph carries `hidden`)
+    assert re.search(r'data-view="reader"[^>]*class="on"', html)
+    assert re.search(r'id="graph-view"[^>]*hidden', html) or \
+           re.search(r'hidden[^>]*id="graph-view"', html)
+
+
+def test_editorial_palette_present():
+    # The whole shell (reader AND restyled graph) uses the warm paper palette.
+    html = render.render(MODEL, ASSETS)
+    assert "#c05a36" in html                            # paper accent
+    assert "Fraunces" in html and "Newsreader" in html  # editorial type
+
+
 def test_fonts_are_embedded_offline():
     # Fonts must be baked in as base64 @font-face rules, not linked externally.
     html = render.render(MODEL, ASSETS)

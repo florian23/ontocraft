@@ -2,9 +2,19 @@
   const M = window.__ONTO__ || {nodes: [], edges: [], meta: {counts: {}}};
 
   // Declared up front (not just before use) so showDetail — referenced by the
-  // Task 17 tap handler and defined below — never hits a temporal-dead-zone
+  // graph tap handler and defined below — never hits a temporal-dead-zone
   // access on these `let` bindings.
   let overlayCQ = true, overlayFind = true;
+
+  // ---- shared helpers ----
+  function esc(s){return (s==null?'':String(s)).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+  const NODE_BY_ID = Object.fromEntries(M.nodes.map(n => [n.id, n]));
+  const local = (iri) => (iri == null ? '' : String(iri).split(/[#/]/).pop());
+  function nameOf(id){
+    const n = NODE_BY_ID[id];
+    return n ? ((n.label && (n.label.en || Object.values(n.label)[0])) || n.curie) : local(id);
+  }
+  const QSYM = {some: '∃', all: '∀'};
 
   // ---- build Cytoscape elements from the model ----
   const elements = [];
@@ -14,11 +24,10 @@
       defined: n.defined, cqs: n.cqs || [], findings: n.findings || []}});
   }
   const known = new Set(M.nodes.map(n => n.id));
-  const QSYM = {some: '∃', all: '∀'};
   for (const e of M.edges) {
     if (!known.has(e.source) || !known.has(e.target)) continue;   // skip dangling
-    // restriction label = "<property> ∃"/"∀" per spec §6.3 / §7 scenario 2
-    const prop = e.onProperty ? e.onProperty.split('#').pop() : '';
+    // restriction label = "<property> ∃"/"∀"
+    const prop = e.onProperty ? local(e.onProperty) : '';
     const qlabel = (e.kind === 'restriction')
       ? ((prop ? prop + ' ' : '') + (QSYM[e.quantifier] || '')).trim() : '';
     elements.push({data: {source: e.source, target: e.target, kind: e.kind,
@@ -26,20 +35,16 @@
   }
 
   // ---- hierarchy depth: shortest # of subClassOf hops from each class to a root.
-  // root = class node with no outgoing subClassOf edge (never the source of one).
-  // Drives the "overview first" default: only depth <= INITIAL_DEPTH is shown on load.
   const INITIAL_DEPTH = 2;
   let showAllDepths = false;
   function computeDepths() {
-    const childrenOf = {};        // parent id -> [child ids] (reverse of subClassOf)
-    const hasParent = new Set();  // node ids that ARE the source of a subClassOf edge
+    const childrenOf = {};
+    const hasParent = new Set();
     M.edges.forEach(e => {
       // Skip reasoner-inferred subClassOf edges: the reasoner materializes the
-      // full transitive closure (e.g. Margherita subClassOf Food directly), so
-      // including them would let a 1-hop shortcut win the "shortest path"
-      // computation and collapse nearly every node to depth 1 — defeating the
-      // whole point of depth-limiting. Only the asserted, immediate-parent
-      // edges reflect the real nesting depth of the hierarchy.
+      // transitive closure, so a 1-hop shortcut would win the shortest-path and
+      // collapse nearly every node to depth 1. Only asserted immediate-parent
+      // edges reflect real nesting depth.
       if (e.kind !== 'subClassOf' || e.inferred || !known.has(e.source) || !known.has(e.target)) return;
       (childrenOf[e.target] = childrenOf[e.target] || []).push(e.source);
       hasParent.add(e.source);
@@ -57,37 +62,47 @@
       }
       frontier = next; level++;
     }
-    // safety net: a class never reached (e.g. isolated in a cycle) stays visible
     M.nodes.forEach(n => { if (n.kind === 'class' && !(n.id in depth)) depth[n.id] = 0; });
     return depth;
   }
   const NODE_DEPTH = computeDepths();
 
+  // ---- editorial "paper" Cytoscape style ----
+  const INK = '#26221b', SAND = '#e3d8c2', WARM_LINE = '#9a8f77';
+  const ACCENT = '#c05a36', SAGE = '#5c6a52', GOLD = '#b98a3e',
+        INFERRED = '#9a76c9', DISJOINT = '#b5514e';
   const style = [
-    {selector: 'node', style: {'label': 'data(name)', 'font-size': 9, 'color': 'var(--fg)',
-      'text-valign': 'center', 'width': 26, 'height': 26, 'background-color': '#5b8def'}},
-    {selector: 'node[ns = "own"]', style: {'background-color': '#5b8def'}},
-    {selector: 'node[ns *= "external"]', style: {'background-color': '#3aa675'}},
-    {selector: 'node[kind = "datatypeProperty"]', style: {'shape': 'round-rectangle', 'background-color': '#e8c14a'}},
-    {selector: 'node[kind = "concept"]', style: {'background-color': '#8a6cff'}},
-    {selector: 'node[?defined]', style: {'border-width': 3, 'border-color': '#8effc8'}},
+    {selector: 'node', style: {'label': 'data(name)', 'font-size': 9,
+      'font-family': 'Fraunces, Georgia, serif', 'color': INK,
+      'text-valign': 'center', 'text-halign': 'center', 'text-max-width': 70,
+      'text-wrap': 'ellipsis', 'width': 30, 'height': 30,
+      'background-color': SAND, 'border-width': 1.5, 'border-color': WARM_LINE}},
+    {selector: 'node[ns = "own"]', style: {'border-color': SAGE}},
+    {selector: 'node[ns *= "external"]', style: {'border-color': GOLD}},
+    {selector: 'node[kind = "datatypeProperty"]', style: {'shape': 'round-rectangle', 'background-color': '#e8d9b0', 'border-color': GOLD}},
+    {selector: 'node[kind = "concept"]', style: {'border-color': INFERRED}},
+    {selector: 'node[?defined]', style: {'border-width': 2.5, 'border-color': ACCENT}},
     // ---- five distinct edge styles ----
-    {selector: 'edge[kind = "subClassOf"]', style: {'line-color': '#8892a6', 'target-arrow-shape': 'triangle',
-      'target-arrow-color': '#8892a6', 'curve-style': 'bezier'}},
-    {selector: 'edge[kind = "restriction"]', style: {'line-color': '#D97757', 'line-style': 'dashed',
-      'label': 'data(q)', 'font-size': 7, 'target-arrow-shape': 'vee', 'curve-style': 'bezier'}},
-    {selector: 'edge[kind = "disjointWith"]', style: {'line-color': '#e05c6e', 'line-style': 'dotted', 'width': 1}},
-    {selector: 'edge[kind = "equivalentClass"]', style: {'line-color': '#8effc8', 'line-style': 'dashed', 'target-arrow-shape': 'diamond'}},
-    {selector: 'edge[kind = "objectProperty"]', style: {'line-color': '#6f7890', 'target-arrow-shape': 'triangle',
-      'curve-style': 'bezier', 'label': '', 'font-size': 7, 'color': 'var(--fg)'}},
-    {selector: 'edge[kind = "broader"]', style: {'line-color': '#8a6cff', 'target-arrow-shape': 'triangle', 'curve-style': 'bezier'}},
-    {selector: 'edge[kind = "attribute"]', style: {'line-color': '#e8c14a', 'line-style': 'dashed', 'width': 1, 'target-arrow-shape': 'none'}},
-    {selector: 'edge[?inferred]', style: {'line-color': '#b98cff', 'line-style': 'dashed', 'opacity': 0.8, 'target-arrow-color': '#b98cff'}},
+    {selector: 'edge[kind = "subClassOf"]', style: {'line-color': WARM_LINE, 'width': 1.4,
+      'target-arrow-shape': 'triangle', 'target-arrow-color': WARM_LINE, 'curve-style': 'bezier'}},
+    {selector: 'edge[kind = "restriction"]', style: {'line-color': ACCENT, 'line-style': 'dashed', 'width': 1.4,
+      'label': 'data(q)', 'font-size': 7, 'font-family': 'IBM Plex Mono, monospace', 'color': ACCENT,
+      'text-background-color': SAND, 'text-background-opacity': 0.85, 'text-background-padding': 1,
+      'target-arrow-shape': 'vee', 'target-arrow-color': ACCENT, 'curve-style': 'bezier'}},
+    {selector: 'edge[kind = "disjointWith"]', style: {'line-color': DISJOINT, 'line-style': 'dotted', 'width': 1}},
+    {selector: 'edge[kind = "equivalentClass"]', style: {'line-color': GOLD, 'line-style': 'dashed',
+      'target-arrow-shape': 'diamond', 'target-arrow-color': GOLD, 'curve-style': 'bezier'}},
+    {selector: 'edge[kind = "objectProperty"]', style: {'line-color': SAGE, 'width': 1.2,
+      'target-arrow-shape': 'triangle', 'target-arrow-color': SAGE, 'curve-style': 'bezier',
+      'label': '', 'font-size': 7, 'font-family': 'IBM Plex Mono, monospace', 'color': SAGE}},
+    {selector: 'edge[kind = "broader"]', style: {'line-color': INFERRED, 'target-arrow-shape': 'triangle',
+      'target-arrow-color': INFERRED, 'curve-style': 'bezier'}},
+    {selector: 'edge[kind = "attribute"]', style: {'line-color': GOLD, 'line-style': 'dashed', 'width': 1, 'target-arrow-shape': 'none'}},
+    {selector: 'edge[?inferred]', style: {'line-color': INFERRED, 'line-style': 'dashed', 'opacity': 0.75, 'target-arrow-color': INFERRED}},
     {selector: '.dimmed', style: {'opacity': 0.12}},
-    {selector: '.hl', style: {'border-width': 4, 'border-color': '#D97757'}},
+    {selector: '.hl', style: {'border-width': 4, 'border-color': ACCENT}},
     // single owner of 'display' per concern so filter-hiding and depth-hiding
-    // compose instead of fighting: both are class-driven (never a direct
-    // bypass .style('display', …) call), so either one hides, neither shows.
+    // compose instead of fighting.
     {selector: '.filter-hidden', style: {'display': 'none'}},
     {selector: '.depth-hidden', style: {'display': 'none'}},
   ];
@@ -98,33 +113,32 @@
     wheelSensitivity: 0.2,
   });
 
-  // ---- VOWL mode: VOWL-ish palette/size for classes, labeled property edges,
-  // rectangular datatype-property nodes. Toggling back off restores defaults. ----
+  // ---- VOWL mode: VOWL-ish palette/size, labeled property edges, rect datatypes ----
   let vowl = false;
   function applyVowl() {
     cy.batch(() => {
       cy.nodes('[kind = "class"]').style({
-        'width': vowl ? 34 : 26,
-        'height': vowl ? 34 : 26,
+        'width': vowl ? 40 : 30,
+        'height': vowl ? 40 : 30,
       });
-      // scoped to "own" (not external/imported) classes so the import/own
-      // color distinction (legend: green vs blue) survives the toggle.
-      cy.nodes('[ns = "own"]').style('background-color', vowl ? '#4a90d9' : '#5b8def');
+      // scoped to "own" classes so the own/import distinction survives the toggle.
+      cy.nodes('[ns = "own"]').style('background-color', vowl ? '#dfe6d4' : SAND);
       cy.edges('[kind = "objectProperty"]').style('label', vowl ? 'data(label)' : '');
       cy.nodes('[kind = "datatypeProperty"]').style('shape', vowl ? 'rectangle' : 'round-rectangle');
     });
   }
   document.querySelector('[data-action="toggle-vowl"]').addEventListener('click', (ev) => {
-    vowl = !vowl; ev.target.classList.toggle('on', vowl); applyVowl();
+    vowl = !vowl; ev.currentTarget.classList.toggle('on', vowl); applyVowl();
   });
 
-  // ---- render footer stats + legend ----
+  // ---- footer stats + legend ----
   const c = M.meta.counts || {};
+  const inferredCount = M.edges.filter(e => e.inferred).length;
   document.getElementById('stats').textContent =
     `· ${c.classes||0} Klassen · ${c.objectProps||0} Props · ${c.axioms||0} Axiome · Tiefe ${c.maxDepth||0} · ${c.orphans||0} verwaist`;
   document.getElementById('legend').innerHTML =
-    '<b style="color:#5b8def">●</b> eigen &nbsp; <b style="color:#3aa675">●</b> importiert &nbsp; ' +
-    '<b style="color:#e8c14a">▮</b> datatype &nbsp; <b style="color:#b98cff">– –</b> inferred';
+    `<b style="color:${SAGE}">●</b> eigen &nbsp; <b style="color:${GOLD}">●</b> importiert &nbsp; ` +
+    `<b style="color:${ACCENT}">– –</b> Restriktion &nbsp; <b style="color:${INFERRED}">– –</b> erschlossen`;
 
   const LARGE_GRAPH_THRESHOLD = 300;
 
@@ -139,15 +153,15 @@
     const spec = LAYOUTS[name] || LAYOUTS.cose;
     cy.layout(spec).run();
   }
-  document.querySelectorAll('#bar [data-layout]').forEach(btn => {
+  document.querySelectorAll('#graph-bar [data-layout]').forEach(btn => {
     btn.addEventListener('click', () => {
-      document.querySelectorAll('#bar [data-layout]').forEach(b => b.classList.remove('on'));
+      document.querySelectorAll('#graph-bar [data-layout]').forEach(b => b.classList.remove('on'));
       btn.classList.add('on');
       runLayout(btn.getAttribute('data-layout'));
     });
   });
 
-  // ---- depth limit (overview-first): hide deep subclasses by default; escape hatch shows all ----
+  // ---- depth limit (overview-first) ----
   function applyDepth() {
     cy.batch(() => {
       cy.nodes('[kind = "class"]').forEach(nd => {
@@ -166,22 +180,9 @@
     showAllDepths = !showAllDepths;
     updateDepthButton();
     applyDepth();
-    runLayout('dagre');   // re-fit the hierarchy now that the node set changed
+    runLayout('dagre');
   });
   updateDepthButton();
-
-  // ---- live search ----
-  document.getElementById('search').addEventListener('input', (ev) => {
-    const q = ev.target.value.trim().toLowerCase();
-    cy.batch(() => {
-      if (!q) { cy.elements().removeClass('dimmed hl'); return; }
-      cy.nodes().forEach(n => {
-        const hit = (n.data('name') || '').toLowerCase().includes(q);
-        n.toggleClass('hl', hit); n.toggleClass('dimmed', !hit);
-      });
-      cy.edges().addClass('dimmed');
-    });
-  });
 
   // ---- neighborhood focus + hop-expand ----
   let focusRoot = null;
@@ -198,20 +199,14 @@
     const grown = focusRoot.closedNeighborhood().closedNeighborhood();
     grown.removeClass('dimmed');
   }
-  cy.on('tap', 'node', (ev) => { showDetail(ev.target); });   // showDetail defined in Task 18
+  cy.on('tap', 'node', (ev) => { selectClass(ev.target.id()); });
   cy.on('taphold', 'node', (ev) => focusNeighborhood(ev.target));
   cy.on('dbltap', 'node', () => hopExpand());
 
   // ---- filter panel ----
-  // overview-first default: hide noise (datatype props, imports, orphans);
-  // disjointWith edges stay on since they're low-volume signal, not noise.
   const FILTERS = {datatype: false, imports: false, orphans: false, disjoint: true};
   function applyFilter() {
     cy.batch(() => {
-      // one pass per node computes a single hide/show verdict, then sets the
-      // 'filter-hidden' class once — avoids several selectors fighting over
-      // a node that matches more than one hide-reason (e.g. an orphaned,
-      // imported datatype property).
       cy.nodes().forEach(n => {
         const isDatatype = n.data('kind') === 'datatypeProperty';
         const isExternal = (n.data('ns') || '').includes('external');
@@ -226,115 +221,65 @@
   }
   const fp = document.getElementById('filter-panel');
   fp.innerHTML = Object.keys(FILTERS).map(k =>
-    `<label style="display:block"><input type="checkbox" data-f="${k}"${FILTERS[k] ? ' checked' : ''}> ${k}</label>`).join('');
+    `<label><input type="checkbox" data-f="${k}"${FILTERS[k] ? ' checked' : ''}> ${k}</label>`).join('');
   fp.querySelectorAll('input[data-f]').forEach(cb =>
     cb.addEventListener('change', () => { FILTERS[cb.dataset.f] = cb.checked; applyFilter(); }));
-  document.querySelector('[data-action="toggle-filter"]').addEventListener('click', () => {
+  document.querySelector('[data-action="toggle-filter"]').addEventListener('click', (ev) => {
     fp.hidden = !fp.hidden;
+    ev.currentTarget.classList.toggle('on', !fp.hidden);
   });
 
-  // ---- mini-map (lightweight overview via a second cy instance) ----
+  // ---- mini-map ----
+  let miniBuilt = false;
   function buildMinimap() {
+    if (miniBuilt) return; miniBuilt = true;
     const mini = cytoscape({container: document.getElementById('minimap'),
-      elements: cy.elements().jsons(), style: cy.style().json(),
+      elements: cy.elements(':visible').jsons(), style: cy.style().json(),
       layout: {name: 'grid'}, userZoomingEnabled: false, userPanningEnabled: false, autoungrabify: true});
     mini.fit();
   }
 
-  // ---- overview-first default: hierarchical, noise off, depth-limited — at ALL sizes ----
-  // IMPORTANT ordering: hide FIRST, then lay out. Cytoscape excludes display:none
-  // elements from layout + fit, so the viewport frames only the visible subgraph.
-  // Laying out before hiding leaves the visible nodes scattered across a full-graph
-  // layout and mostly off-screen (looks empty).
-  applyFilter();            // datatype/imports/orphans hidden, disjoint kept (item 2)
-  applyDepth();             // only depth <= INITIAL_DEPTH shown (item 3)
-  runLayout('dagre');       // hierarchical layout over the VISIBLE nodes (item 1)
-  cy.fit(cy.elements(':visible'), 40);   // frame the visible subgraph
+  // ---- overview-first default (hide FIRST, then lay out, then fit) ----
+  applyFilter();
+  applyDepth();
+  runLayout('dagre');
+  cy.fit(cy.elements(':visible'), 40);
   {
     const stats = document.getElementById('stats');
     let hint = ` · zeigt Ebenen 0–${INITIAL_DEPTH}`;
-    // large-graph guard stays as an extra safety net on top of the above
     if (cy.nodes().length > LARGE_GRAPH_THRESHOLD) {
       hint += ` · ⚠ ${cy.nodes().length} Knoten — zusätzlich reduzierte Ansicht`;
     }
     stats.insertAdjacentHTML('beforeend', hint);
   }
-  buildMinimap();
 
-  // ---- detail panel ----
-  const NODE_BY_ID = Object.fromEntries(M.nodes.map(n => [n.id, n]));
-  function esc(s){return (s==null?'':String(s)).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+  // ---- graph detail panel (right column, graph mode) ----
   function showDetail(node) {
     const n = NODE_BY_ID[node.id()]; if (!n) return;
-    const labels = Object.entries(n.label||{}).map(([l,t])=>`„${esc(t)}"@${l}`).join(' · ') || '—';
+    const labels = Object.entries(n.label||{}).map(([l,t])=>`„${esc(t)}"@${esc(l)}`).join(' · ') || '—';
     const outEdges = M.edges.filter(e => e.source === n.id);
     const ax = outEdges.map(e => {
-      const t = (NODE_BY_ID[e.target]||{}).curie || e.target.split('#').pop();
-      if (e.kind==='subClassOf') return `⊑ ${esc(t)}${e.inferred?' <i>(inferred)</i>':''}`;
-      if (e.kind==='restriction') return `${esc(e.onProperty? e.onProperty.split('#').pop():'')} ${e.quantifier} ${esc(t)}`;
-      if (e.kind==='disjointWith') return `⊘ disjointWith ${esc(t)}`;
+      const t = (NODE_BY_ID[e.target]||{}).curie || local(e.target);
+      if (e.kind==='subClassOf') return `⊑ ${esc(t)}${e.inferred?' <i>(erschlossen)</i>':''}`;
+      if (e.kind==='restriction') return `${esc(local(e.onProperty))} ${esc(QSYM[e.quantifier]||e.quantifier||'')} ${esc(t)}`;
+      if (e.kind==='disjointWith') return `⊘ disjunkt mit ${esc(t)}`;
       if (e.kind==='equivalentClass') return `≡ ${esc(t)}`;
       if (e.kind==='objectProperty') return `${esc(e.label || e.kind)} → ${esc(t)}`;
-      return `${e.kind} ${esc(t)}`;
+      return `${esc(e.kind)} ${esc(t)}`;
     });
-    const badge = n.defined ? '<span style="background:#3aa675;color:#fff;padding:1px 5px;border-radius:8px;font-size:9px">defined</span>'
-                            : '<span style="background:#6f7890;color:#fff;padding:1px 5px;border-radius:8px;font-size:9px">primitive</span>';
+    const badge = n.defined
+      ? `<span class="tag" style="background:${ACCENT}">definiert</span>`
+      : `<span class="tag" style="background:${SAGE}">primitiv</span>`;
     const cq = (n.cqs&&n.cqs.length) ? n.cqs.map(esc).join(', ') : '—';
     const find = (n.findings&&n.findings.length)
       ? n.findings.map(f=>`⚠ ${esc(f.code)} <small>(${esc(f.severity)})</small>`).join('<br>') : '—';
     document.getElementById('detail').innerHTML =
-      `<h4 style="color:#D97757;margin:0 0 4px">${esc(n.curie)}</h4>${badge}
-       <div class="row"><b>labels</b><br>${labels}</div>
-       ${n.comment?`<div class="row"><b>comment</b><br>${esc(n.comment)}</div>`:''}
-       <div class="row"><b>axioms</b><br>${ax.join('<br>')||'—'}</div>
-       ${overlayCQ?`<div class="row"><b>CQ-coverage</b><br>${cq}</div>`:''}
-       ${overlayFind?`<div class="row"><b>reviewer</b><br>${find}</div>`:''}`;
-  }
-
-  // ---- tree navigator (subClassOf) — collapsible, collapsed to roots by default ----
-  function buildTree() {
-    const kids = {};
-    M.edges.filter(e => e.kind === 'subClassOf' && !e.inferred).forEach(e => {
-      (kids[e.target] = kids[e.target] || []).push(e.source);
-    });
-    const childIds = new Set(Object.values(kids).flat());
-    const roots = M.nodes.filter(n => n.kind==='class' && !childIds.has(n.id)).map(n=>n.id);
-    const seen = new Set();
-    const nameOf = (id) => {
-      const n = NODE_BY_ID[id];
-      return n ? ((n.label && (n.label.en || Object.values(n.label)[0])) || n.curie) : id;
-    };
-    function render(id, depth) {
-      if (seen.has(id)) return ''; seen.add(id);
-      const children = kids[id] || [];
-      const has = children.length > 0;
-      const caret = has ? '<span class="tw">▸</span>' : '<span class="tw leaf">•</span>';
-      const childHtml = children.map(k => render(k, depth+1)).join('');
-      // default COLLAPSED: children hidden until the user expands (overview-first)
-      return `<div class="tree-item">`
-        + `<div class="tree-node" data-id="${esc(id)}" style="padding-left:${depth*12}px">${caret}${esc(nameOf(id))}</div>`
-        + (has ? `<div class="tree-children" hidden>${childHtml}</div>` : '')
-        + `</div>`;
-    }
-    document.getElementById('tree').innerHTML = roots.map(r => render(r, 0)).join('');
-    document.querySelectorAll('#tree .tree-node').forEach(el =>
-      el.addEventListener('click', () => {
-        // expand/collapse this node's own children
-        const box = el.parentElement.querySelector(':scope > .tree-children');
-        if (box) {
-          const collapsed = box.hasAttribute('hidden');
-          if (collapsed) box.removeAttribute('hidden'); else box.setAttribute('hidden', '');
-          const tw = el.querySelector('.tw');
-          if (tw && !tw.classList.contains('leaf')) tw.textContent = collapsed ? '▾' : '▸';
-        }
-        // reveal + center the node in the graph (even if depth/filter had hidden it)
-        const node = cy.getElementById(el.dataset.id);
-        if (node.nonempty()) {
-          node.removeClass('depth-hidden filter-hidden');
-          cy.animate({center: {eles: node}, zoom: 1.5});
-          showDetail(node);
-        }
-      }));
+      `<h4>${esc(n.curie)}</h4>${badge}
+       <div class="row"><b>Bezeichnungen</b><br>${labels}</div>
+       ${n.comment?`<div class="row"><b>Kommentar</b><br>${esc(n.comment)}</div>`:''}
+       <div class="row"><b>Axiome</b><br>${ax.join('<br>')||'—'}</div>
+       ${overlayCQ?`<div class="row"><b>CQ-Abdeckung</b><br>${cq}</div>`:''}
+       ${overlayFind?`<div class="row"><b>Review</b><br>${find}</div>`:''}`;
   }
 
   // ---- overlay toggles ----
@@ -343,36 +288,29 @@
       cy.nodes().forEach(nd => {
         const n = NODE_BY_ID[nd.id()]; if (!n) return;
         const hasFind = overlayFind && n.findings && n.findings.length;
-        nd.style('border-color', hasFind ? '#e05c6e' : (n.defined ? '#8effc8' : '#00000000'));
-        nd.style('border-width', hasFind || n.defined ? 3 : 0);
+        if (hasFind) { nd.style('border-color', DISJOINT); nd.style('border-width', 3); }
+        else if (n.defined) { nd.style('border-color', ACCENT); nd.style('border-width', 2.5); }
+        else { nd.removeStyle('border-color'); nd.removeStyle('border-width'); }
       });
     });
   }
   document.querySelector('[data-action="toggle-cq"]').addEventListener('click', (ev)=>{
-    overlayCQ=!overlayCQ; ev.target.classList.toggle('on',overlayCQ);
+    overlayCQ=!overlayCQ; ev.currentTarget.classList.toggle('on',overlayCQ);
   });
   document.querySelector('[data-action="toggle-findings"]').addEventListener('click', (ev)=>{
-    overlayFind=!overlayFind; ev.target.classList.toggle('on',overlayFind); refreshOverlayMarks();
+    overlayFind=!overlayFind; ev.currentTarget.classList.toggle('on',overlayFind); refreshOverlayMarks();
   });
-
-  buildTree();
   refreshOverlayMarks();
 
-  // ---- theme toggle ----
-  document.querySelector('[data-action="toggle-theme"]').addEventListener('click', () => {
-    const app = document.getElementById('app');
-    app.dataset.theme = app.dataset.theme === 'dark' ? 'light' : 'dark';
-  });
-
-  // ---- PNG export (Cytoscape built-in; no external lib) ----
+  // ---- PNG export ----
   function exportPng() {
-    const png = cy.png({full: true, scale: 2, bg: getComputedStyle(document.body).backgroundColor});
+    const png = cy.png({full: true, scale: 2, bg: getComputedStyle(document.getElementById('app')).backgroundColor});
     const a = document.createElement('a');
     a.href = png; a.download = 'ontology-view.png'; a.click();
   }
   document.querySelector('[data-action="export"]').addEventListener('click', exportPng);
 
-  // ---- SVG export (via vendored cytoscape-svg extension; registers cy.svg()) ----
+  // ---- SVG export ----
   function exportSvg() {
     const svg = cy.svg({full: true, scale: 1});
     const blob = new Blob([svg], {type: 'image/svg+xml'});
@@ -382,17 +320,346 @@
   }
   document.querySelector('[data-action="export-svg"]').addEventListener('click', exportSvg);
 
-  // ---- path-explain: pick two nodes, highlight shortest path ----
+  // ---- path-explain ----
   let pathPick = [];
   function explainPath(a, b) {
     const dijkstra = cy.elements().dijkstra({root: a, directed: false});
     const path = dijkstra.pathTo(b);
     cy.batch(() => { cy.elements().addClass('dimmed'); path.removeClass('dimmed').addClass('hl'); });
   }
-  cy.on('cxttap', 'node', (ev) => {                 // right-click two nodes to explain a path
+  cy.on('cxttap', 'node', (ev) => {
     pathPick.push(ev.target);
     if (pathPick.length === 2) { explainPath(pathPick[0], pathPick[1]); pathPick = []; }
   });
 
-  window.__viewer = {cy};   // handle for later tasks
+  // =====================================================================
+  //  READER
+  // =====================================================================
+  const OWN_NS = (M.meta && M.meta.ownNamespace) || '';
+  const KIND_WORD = {class: 'Klasse', concept: 'Konzept', datatypeProperty: 'Datentyp-Eigenschaft'};
+
+  function kindLine(n) {
+    const k = KIND_WORD[n.kind] || 'Entität';
+    const status = n.defined ? 'definiert' : (n.primitive ? 'primitiv' : 'benannt');
+    return `${k} · ${status}`;
+  }
+
+  function opFor(e) {
+    if (e.kind === 'equivalentClass') return {sym: '≡', cls: 'eq'};
+    if (e.kind === 'disjointWith') return {sym: '⊘', cls: 'dis'};
+    return {sym: '⊑', cls: ''};
+  }
+
+  function targetLink(id) {
+    const cur = (NODE_BY_ID[id] || {}).curie || '';
+    const known = NODE_BY_ID[id] ? ` data-goto="${esc(id)}"` : '';
+    return `<a${known}>${esc(nameOf(id))}${cur ? `<span class="cur-c">${esc(cur)}</span>` : ''}</a>`;
+  }
+
+  function axiomSentence(e) {
+    const op = opFor(e);
+    let inner;
+    if (e.kind === 'subClassOf') {
+      inner = `ist eine ${targetLink(e.target)}` + (e.inferred ? ' <span class="inf">erschlossen</span>' : '');
+    } else if (e.kind === 'restriction') {
+      const q = QSYM[e.quantifier] || esc(e.quantifier || '');
+      inner = `${esc(local(e.onProperty))} <span class="q">${q}</span> ${targetLink(e.target)}`
+        + (e.inferred ? ' <span class="inf">erschlossen</span>' : '');
+    } else if (e.kind === 'equivalentClass') {
+      inner = `${targetLink(e.target)}`;
+    } else if (e.kind === 'disjointWith') {
+      inner = `disjunkt mit ${targetLink(e.target)}`;
+    } else if (e.kind === 'objectProperty') {
+      inner = `${esc(e.label || local(e.target))} → ${targetLink(e.target)}`;
+    } else {
+      inner = `${esc(e.kind)} ${targetLink(e.target)}`;
+    }
+    return `<li><span class="op ${op.cls}">${op.sym}</span><span class="txt">${inner}</span></li>`;
+  }
+
+  // ---- relationship figure SVG (center node + immediate neighbors) ----
+  function buildFigure(id) {
+    const out = M.edges.filter(e => e.source === id && known.has(e.target));
+    const parents = out.filter(e => e.kind === 'subClassOf').slice(0, 3);
+    const fillers = out.filter(e => e.kind === 'restriction').slice(0, 3);
+    const W = 280, H = 240, cx = W/2, cy0 = 120;
+    const trunc = (s) => { s = String(s); return s.length > 12 ? s.slice(0, 11) + '…' : s; };
+    let edges = '', nodes = '', labels = '';
+    // parents along top
+    parents.forEach((e, i) => {
+      const x = (W / (parents.length + 1)) * (i + 1), y = 42;
+      edges += `<path d="M${cx},${cy0} L${x},${y+16}" stroke="${WARM_LINE}" stroke-width="1.4" marker-end="url(#arr)"/>`;
+      nodes += `<circle cx="${x}" cy="${y}" r="16" fill="none" stroke="${WARM_LINE}" stroke-width="1.4"/>`
+             + `<text x="${x}" y="${y+3}" font-size="6.6" fill="${SAGE}">${esc(trunc(nameOf(e.target)))}</text>`;
+    });
+    // restriction fillers along bottom
+    fillers.forEach((e, i) => {
+      const x = (W / (fillers.length + 1)) * (i + 1), y = 198;
+      edges += `<path d="M${cx},${cy0} L${x},${y-16}" stroke="${ACCENT}" stroke-width="1.4" stroke-dasharray="5 4"/>`;
+      const lab = local(e.onProperty) + ' ' + (QSYM[e.quantifier] || '');
+      labels += `<text x="${(cx+x)/2}" y="${(cy0+y)/2}" font-size="7" fill="${ACCENT}" text-anchor="middle">${esc(trunc(lab))}</text>`;
+      nodes += `<circle cx="${x}" cy="${y}" r="15" fill="none" stroke="${SAGE}" stroke-width="1.4"/>`
+             + `<text x="${x}" y="${y+3}" font-size="6.4" fill="${SAGE}">${esc(trunc(nameOf(e.target)))}</text>`;
+    });
+    const center = `<circle cx="${cx}" cy="${cy0}" r="24" fill="${ACCENT}"/>`
+      + `<text x="${cx}" y="${cy0+3}" font-size="8" fill="#fff">${esc(trunc(nameOf(id)))}</text>`;
+    return `<svg viewBox="0 0 ${W} ${H}" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="IBM Plex Mono, monospace">`
+      + `<defs><marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">`
+      + `<path d="M0,0 L6,3 L0,6" fill="none" stroke="${WARM_LINE}" stroke-width="1.2"/></marker></defs>`
+      + edges + labels + `<g text-anchor="middle">` + nodes + center + `</g></svg>`;
+  }
+
+  function renderAside(id) {
+    const cc = M.meta.counts || {};
+    const fig = `<p class="cap">Beziehungsfigur</p>`
+      + `<figure class="figure">${buildFigure(id)}`
+      + `<figcaption>${esc(nameOf(id))} und unmittelbare Nachbarn. Durchgezogen = Oberklasse, gestrichelt = Restriktion.</figcaption></figure>`;
+    const stat = `<div class="stat"><p class="cap">Ontologie auf einen Blick</p>`
+      + `<div class="row2"><span class="k">Klassen</span><span class="n display">${cc.classes||0}</span></div>`
+      + `<div class="row2"><span class="k">Object Properties</span><span class="n display">${cc.objectProps||0}</span></div>`
+      + `<div class="row2"><span class="k">Axiome</span><span class="n display">${cc.axioms||0}</span></div>`
+      + `<div class="row2"><span class="k">max. Tiefe</span><span class="n display">${cc.maxDepth||0}</span></div>`
+      + `<div class="row2" style="border:0"><span class="k">erschlossen</span><span class="n display" style="color:${INFERRED}">${inferredCount}</span></div>`
+      + `</div>`;
+    document.getElementById('reader-aside').innerHTML = fig + stat;
+  }
+
+  function renderEntry(id) {
+    const n = NODE_BY_ID[id];
+    const entry = document.getElementById('entry');
+    if (!n) { entry.innerHTML = ''; return; }
+    const out = M.edges.filter(e => e.source === id);
+    const supers = out.filter(e => e.kind === 'subClassOf').length;
+    const iri = id;
+    const glossText = n.comment
+      ? esc(n.comment)
+      : `Eine ${esc(KIND_WORD[n.kind] || 'Entität')} in <em>${esc(OWN_NS || 'dieser Ontologie')}</em>.`;
+
+    // axioms
+    const axOrder = {subClassOf: 0, restriction: 1, equivalentClass: 2, disjointWith: 3, objectProperty: 4};
+    const axEdges = out.slice().sort((a, b) => (axOrder[a.kind] ?? 9) - (axOrder[b.kind] ?? 9));
+    const axHtml = axEdges.map(axiomSentence).join('');
+    const axSec = axHtml
+      ? `<section class="sec"><div class="sec-h"><span class="lab">Axiome</span><span class="rule"></span></div>`
+        + `<ul class="ax">${axHtml}</ul>`
+        + (n.cqs && n.cqs.length
+            ? `<p class="note" style="margin-top:16px"><b class="mono" style="color:var(--sage)">Kompetenzfragen&nbsp;·</b> ${n.cqs.map(esc).join(' · ')}</p>` : '')
+        + (n.findings && n.findings.length
+            ? `<p class="note review" style="margin-top:10px"><b class="mono">Review&nbsp;·</b> `
+              + n.findings.map(f => `<span class="code">${esc(f.code)}</span> <span class="sev">${esc(f.severity)}</span>`).join(' · ') + `</p>` : '')
+        + `</section>`
+      : '';
+
+    // labels table
+    const labelRows = Object.entries(n.label || {}).map(([l, t]) =>
+      `<span class="lg">${esc(l)}</span><span class="lv">${esc(t)}</span>`).join('');
+    const labelSec = labelRows
+      ? `<section class="sec"><div class="sec-h"><span class="lab">Bezeichnungen</span><span class="rule"></span></div>`
+        + `<div class="labels">${labelRows}</div></section>` : '';
+
+    // neighbor chips (outgoing class targets)
+    const seen = new Set();
+    const chips = out.filter(e => known.has(e.target) && NODE_BY_ID[e.target].kind === 'class')
+      .filter(e => { if (seen.has(e.target)) return false; seen.add(e.target); return true; })
+      .slice(0, 12)
+      .map(e => {
+        const sym = e.kind === 'subClassOf' ? '⊑' : e.kind === 'restriction' ? (QSYM[e.quantifier] || '∃')
+          : e.kind === 'equivalentClass' ? '≡' : e.kind === 'disjointWith' ? '⊘' : '→';
+        return `<span class="chip" data-goto="${esc(e.target)}">${esc(nameOf(e.target))} <span class="mono">${sym}</span></span>`;
+      }).join('');
+    const chipSec = chips
+      ? `<section class="sec"><div class="sec-h"><span class="lab">Steht in Beziehung zu</span><span class="rule"></span></div>`
+        + `<div class="chips">${chips}</div></section>` : '';
+
+    entry.innerHTML =
+      `<div class="eyebrow-row"><span class="kind">${esc(kindLine(n))}</span>`
+      + `<span class="pill">${supers} Oberklassen · ${out.length} Axiome</span></div>`
+      + `<h1 class="title display">${esc(nameOf(id))}</h1>`
+      + `<div class="idline">${esc(n.curie)} &nbsp;·&nbsp; <b>${esc(iri)}</b></div>`
+      + `<p class="gloss">${glossText}</p>`
+      + axSec + labelSec + chipSec;
+
+    entry.querySelectorAll('[data-goto]').forEach(el =>
+      el.addEventListener('click', () => selectClass(el.getAttribute('data-goto'))));
+
+    renderAside(id);
+    document.getElementById('reader').scrollTop = 0;
+  }
+
+  // ---- unified selection: reader entry + (if graph active) reveal + detail ----
+  let currentId = null;
+  function selectClass(id) {
+    if (!NODE_BY_ID[id]) return;
+    currentId = id;
+    renderEntry(id);
+    revealTreePath(id);
+    if (currentView === 'graph') {
+      const node = cy.getElementById(id);
+      if (node.nonempty()) {
+        node.removeClass('depth-hidden filter-hidden');
+        if (graphShown) cy.animate({center: {eles: node}, zoom: 1.4}, {duration: 300});
+        showDetail(node);
+      }
+    }
+  }
+
+  // =====================================================================
+  //  shared tree navigator (subClassOf) — collapsible, collapsed to roots
+  // =====================================================================
+  function buildTree() {
+    const kids = {};
+    M.edges.filter(e => e.kind === 'subClassOf' && !e.inferred).forEach(e => {
+      (kids[e.target] = kids[e.target] || []).push(e.source);
+    });
+    const childIds = new Set(Object.values(kids).flat());
+    const roots = M.nodes.filter(n => n.kind==='class' && !childIds.has(n.id)).map(n=>n.id);
+    const seen = new Set();
+    function render(id, depth) {
+      if (seen.has(id)) return ''; seen.add(id);
+      const n = NODE_BY_ID[id];
+      const children = (kids[id] || []).filter(k => NODE_BY_ID[k]);
+      const has = children.length > 0;
+      const caret = has ? '<span class="tw">▸</span>' : '<span class="tw leaf">•</span>';
+      const def = (n && n.defined) ? '<span class="badge-d">def</span>' : '';
+      const childHtml = children.map(k => render(k, depth+1)).join('');
+      // default COLLAPSED: children hidden until the user expands (overview-first)
+      return `<li class="tree-item">`
+        + `<div class="tree-node" data-id="${esc(id)}">${caret}<span class="nm">${esc(nameOf(id))}</span>${def}</div>`
+        + (has ? `<ul class="tree-children" hidden>${childHtml}</ul>` : '')
+        + `</li>`;
+    }
+    document.getElementById('tree').innerHTML = roots.map(r => render(r, 0)).join('');
+    document.querySelectorAll('#tree .tree-node').forEach(el =>
+      el.addEventListener('click', () => {
+        const box = el.parentElement.querySelector(':scope > .tree-children');
+        if (box) {
+          const collapsed = box.hasAttribute('hidden');
+          if (collapsed) box.removeAttribute('hidden'); else box.setAttribute('hidden', '');
+          const tw = el.querySelector('.tw');
+          if (tw && !tw.classList.contains('leaf')) tw.textContent = collapsed ? '▾' : '▸';
+        }
+        selectClass(el.dataset.id);
+      }));
+  }
+
+  // ---- reveal + highlight a class in the tree (expand ancestors) ----
+  function revealTreePath(id) {
+    document.querySelectorAll('#tree .tree-node.cur').forEach(el => el.classList.remove('cur'));
+    const node = document.querySelector(`#tree .tree-node[data-id="${cssEsc(id)}"]`);
+    if (!node) return;
+    node.classList.add('cur');
+    let el = node.parentElement;               // <li.tree-item>
+    while (el && el.id !== 'tree') {
+      if (el.classList && el.classList.contains('tree-children')) {
+        el.removeAttribute('hidden');
+        const parentNode = el.parentElement.querySelector(':scope > .tree-node .tw');
+        if (parentNode && !parentNode.classList.contains('leaf')) parentNode.textContent = '▾';
+      }
+      el = el.parentElement;
+    }
+    if (node.scrollIntoView) node.scrollIntoView({block: 'nearest'});
+  }
+  function cssEsc(s){return String(s).replace(/["\\]/g, '\\$&');}
+
+  // =====================================================================
+  //  view toggle (Lesen / Graph)
+  // =====================================================================
+  let currentView = 'reader';
+  let graphShown = false;
+  function setView(view) {
+    currentView = view;
+    document.querySelectorAll('.seg [data-view]').forEach(b =>
+      b.classList.toggle('on', b.getAttribute('data-view') === view));
+    const readerOn = view === 'reader';
+    document.getElementById('reader').hidden = !readerOn;
+    document.getElementById('graph-view').hidden = readerOn;
+    document.getElementById('reader-aside').hidden = !readerOn;
+    document.getElementById('detail').hidden = readerOn;
+    if (view === 'graph') {
+      // Gotcha: Cytoscape was built inside a display:none container (zero size),
+      // so its viewport/zoom are wrong. On first reveal resize + re-layout + fit.
+      cy.resize();
+      if (!graphShown) {
+        graphShown = true;
+        runLayout('dagre');
+        cy.fit(cy.elements(':visible'), 40);
+        buildMinimap();
+      } else {
+        cy.fit(cy.elements(':visible'), 40);
+      }
+      if (currentId) {
+        const node = cy.getElementById(currentId);
+        if (node.nonempty()) { node.removeClass('depth-hidden filter-hidden'); showDetail(node); }
+      }
+    }
+  }
+  document.querySelectorAll('.seg [data-view]').forEach(b =>
+    b.addEventListener('click', () => setView(b.getAttribute('data-view'))));
+
+  // =====================================================================
+  //  search — active-view aware
+  // =====================================================================
+  document.getElementById('search').addEventListener('input', (ev) => {
+    const q = ev.target.value.trim().toLowerCase();
+    if (currentView === 'graph') {
+      cy.batch(() => {
+        if (!q) { cy.elements().removeClass('dimmed hl'); return; }
+        cy.nodes().forEach(n => {
+          const hit = (n.data('name') || '').toLowerCase().includes(q);
+          n.toggleClass('hl', hit); n.toggleClass('dimmed', !hit);
+        });
+        cy.edges().addClass('dimmed');
+      });
+      return;
+    }
+    // reader: filter the index, jump to first match
+    const items = document.querySelectorAll('#tree .tree-item');
+    if (!q) { items.forEach(it => it.classList.remove('search-hidden')); return; }
+    items.forEach(it => it.classList.add('search-hidden'));
+    let first = null;
+    document.querySelectorAll('#tree .tree-node').forEach(node => {
+      const nm = (node.textContent || '').toLowerCase();
+      if (!nm.includes(q)) return;
+      if (!first) first = node.dataset.id;
+      let el = node.parentElement;
+      while (el && el.id !== 'tree') {
+        if (el.classList && el.classList.contains('tree-item')) el.classList.remove('search-hidden');
+        if (el.classList && el.classList.contains('tree-children')) el.removeAttribute('hidden');
+        el = el.parentElement;
+      }
+    });
+    if (first) selectClass(first);
+  });
+
+  // ---- theme toggle ----
+  document.querySelector('[data-action="toggle-theme"]').addEventListener('click', (ev) => {
+    const app = document.getElementById('app');
+    const dark = app.dataset.theme === 'dark';
+    app.dataset.theme = dark ? 'light' : 'dark';
+    ev.currentTarget.textContent = dark ? '☾' : '☀';
+  });
+
+  // =====================================================================
+  //  boot
+  // =====================================================================
+  buildTree();
+
+  // default class: the class with the richest OUTGOING axiom set (its own
+  // superclasses + restrictions are what the entry actually renders, so this
+  // gives the most illustrative first read), else first class.
+  function pickDefault() {
+    const deg = {};
+    M.edges.forEach(e => {
+      if (known.has(e.source) && NODE_BY_ID[e.source].kind === 'class') deg[e.source] = (deg[e.source]||0)+1;
+    });
+    const classes = M.nodes.filter(n => n.kind === 'class');
+    if (!classes.length) return M.nodes.length ? M.nodes[0].id : null;
+    let best = classes[0].id, bestD = -1;
+    classes.forEach(n => { const d = deg[n.id]||0; if (d > bestD) { bestD = d; best = n.id; } });
+    return best;
+  }
+  const def = pickDefault();
+  if (def) selectClass(def);
+
+  window.__viewer = {cy, selectClass, setView};
 })();

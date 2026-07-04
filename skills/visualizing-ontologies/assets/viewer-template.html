@@ -1,39 +1,68 @@
 <!doctype html>
-<html lang="en">
+<html lang="de">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ontocraft viewer</title>
+<title>ontocraft · Codex</title>
 <style>/*{{FONTS}}*/</style>
 <style>/*{{APP_CSS}}*/</style>
 </head>
 <body>
-<div id="app" data-theme="dark">
-  <header id="bar">
-    <span class="brand">◆ ontocraft viewer</span>
-    <input id="search" placeholder="Suche…" aria-label="Suche">
-    <button data-layout="fcose">Force</button>
-    <button data-layout="dagre" class="on">Hierarchie</button>
-    <button data-layout="concentric">Concentric</button>
-    <button data-action="toggle-depth">Ebenen: 0–2</button>
-    <button data-action="toggle-filter">⛃ Filter</button>
-    <button data-action="toggle-vowl">VOWL</button>
-    <button data-action="toggle-inferred" class="on">Inferred</button>
-    <button data-action="export">⇩ PNG</button>
-    <button data-action="export-svg">SVG</button>
-    <button data-action="toggle-theme">🌙</button>
+<div id="app" data-theme="light">
+
+  <header class="bar">
+    <div class="wordmark">ontocraft<b>·</b>Codex <span class="sc">der ontologie-leser</span></div>
+    <div class="search">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <input id="search" placeholder="Klasse, Eigenschaft, Konzept suchen …" aria-label="Suche">
+    </div>
+    <div class="seg" role="tablist">
+      <button data-view="reader" class="on">◈ Lesen</button>
+      <button data-view="graph">⁂ Graph</button>
+    </div>
+    <button class="ghost" data-action="toggle-theme" title="Tag / Nacht">☾</button>
   </header>
-  <aside id="tree" aria-label="Taxonomie-Navigator"></aside>
-  <main id="cy"></main>
-  <section id="detail" aria-label="Detail"></section>
-  <footer id="foot"><span id="legend"></span><span id="stats"></span>
-    <span id="overlays">
-      <button data-action="toggle-cq" class="on">CQ-Overlay</button>
-      <button data-action="toggle-findings" class="on">Reviewer-Overlay</button>
-    </span>
-  </footer>
-  <div id="minimap"></div>
-  <div id="filter-panel" hidden></div>
+
+  <!-- shared index -->
+  <aside class="idx">
+    <p class="eyebrow">Taxonomie</p>
+    <ul id="tree" aria-label="Taxonomie-Navigator"></ul>
+  </aside>
+
+  <!-- reader view (default) -->
+  <section id="reader">
+    <article class="entry" id="entry"></article>
+  </section>
+
+  <!-- graph view (hidden until toggled) -->
+  <section id="graph-view" hidden>
+    <div id="graph-bar">
+      <button data-layout="fcose">Kraft</button>
+      <button data-layout="dagre" class="on">Hierarchie</button>
+      <button data-layout="concentric">Konzentrisch</button>
+      <span class="grp"></span>
+      <button data-action="toggle-depth">Ebenen: 0–2</button>
+      <button data-action="toggle-filter">⛃ Filter</button>
+      <button data-action="toggle-vowl">VOWL</button>
+      <span class="grp"></span>
+      <button data-action="toggle-cq" class="on">CQ</button>
+      <button data-action="toggle-findings" class="on">Review</button>
+      <span class="grp"></span>
+      <button data-action="export">⇩ PNG</button>
+      <button data-action="export-svg">SVG</button>
+    </div>
+    <div id="cy"></div>
+    <div id="minimap"></div>
+    <div id="filter-panel" hidden></div>
+    <footer id="graph-foot"><span id="legend"></span><span id="stats"></span></footer>
+  </section>
+
+  <!-- figure / detail (right) -->
+  <aside class="fig">
+    <div id="reader-aside"></div>
+    <section id="detail" hidden aria-label="Detail"></section>
+  </aside>
+
 </div>
 <script>/*{{VENDOR_JS}}*/</script>
 <script>window.__ONTO__ = /*{{DATA_JSON}}*/;</script>
