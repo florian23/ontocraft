@@ -25,6 +25,44 @@
       inferred: !!e.inferred, q: qlabel, label: e.label || ''}});
   }
 
+  // ---- hierarchy depth: shortest # of subClassOf hops from each class to a root.
+  // root = class node with no outgoing subClassOf edge (never the source of one).
+  // Drives the "overview first" default: only depth <= INITIAL_DEPTH is shown on load.
+  const INITIAL_DEPTH = 2;
+  let showAllDepths = false;
+  function computeDepths() {
+    const childrenOf = {};        // parent id -> [child ids] (reverse of subClassOf)
+    const hasParent = new Set();  // node ids that ARE the source of a subClassOf edge
+    M.edges.forEach(e => {
+      // Skip reasoner-inferred subClassOf edges: the reasoner materializes the
+      // full transitive closure (e.g. Margherita subClassOf Food directly), so
+      // including them would let a 1-hop shortcut win the "shortest path"
+      // computation and collapse nearly every node to depth 1 — defeating the
+      // whole point of depth-limiting. Only the asserted, immediate-parent
+      // edges reflect the real nesting depth of the hierarchy.
+      if (e.kind !== 'subClassOf' || e.inferred || !known.has(e.source) || !known.has(e.target)) return;
+      (childrenOf[e.target] = childrenOf[e.target] || []).push(e.source);
+      hasParent.add(e.source);
+    });
+    const roots = M.nodes.filter(n => n.kind === 'class' && !hasParent.has(n.id)).map(n => n.id);
+    const depth = {};
+    roots.forEach(id => { depth[id] = 0; });
+    let frontier = roots, level = 0;
+    while (frontier.length) {
+      const next = [];
+      for (const id of frontier) {
+        for (const child of (childrenOf[id] || [])) {
+          if (!(child in depth)) { depth[child] = level + 1; next.push(child); }
+        }
+      }
+      frontier = next; level++;
+    }
+    // safety net: a class never reached (e.g. isolated in a cycle) stays visible
+    M.nodes.forEach(n => { if (n.kind === 'class' && !(n.id in depth)) depth[n.id] = 0; });
+    return depth;
+  }
+  const NODE_DEPTH = computeDepths();
+
   const style = [
     {selector: 'node', style: {'label': 'data(name)', 'font-size': 9, 'color': 'var(--fg)',
       'text-valign': 'center', 'width': 26, 'height': 26, 'background-color': '#5b8def'}},
@@ -47,6 +85,11 @@
     {selector: 'edge[?inferred]', style: {'line-color': '#b98cff', 'line-style': 'dashed', 'opacity': 0.8, 'target-arrow-color': '#b98cff'}},
     {selector: '.dimmed', style: {'opacity': 0.12}},
     {selector: '.hl', style: {'border-width': 4, 'border-color': '#D97757'}},
+    // single owner of 'display' per concern so filter-hiding and depth-hiding
+    // compose instead of fighting: both are class-driven (never a direct
+    // bypass .style('display', …) call), so either one hides, neither shows.
+    {selector: '.filter-hidden', style: {'display': 'none'}},
+    {selector: '.depth-hidden', style: {'display': 'none'}},
   ];
 
   const cy = window.__cy = cytoscape({
@@ -104,6 +147,29 @@
     });
   });
 
+  // ---- depth limit (overview-first): hide deep subclasses by default; escape hatch shows all ----
+  function applyDepth() {
+    cy.batch(() => {
+      cy.nodes('[kind = "class"]').forEach(nd => {
+        const d = NODE_DEPTH[nd.id()];
+        const hide = !showAllDepths && typeof d === 'number' && d > INITIAL_DEPTH;
+        nd.toggleClass('depth-hidden', hide);
+      });
+    });
+  }
+  const depthBtn = document.querySelector('[data-action="toggle-depth"]');
+  function updateDepthButton() {
+    depthBtn.textContent = showAllDepths ? 'Ebenen: alle' : `Ebenen: 0–${INITIAL_DEPTH}`;
+    depthBtn.classList.toggle('on', showAllDepths);
+  }
+  depthBtn.addEventListener('click', () => {
+    showAllDepths = !showAllDepths;
+    updateDepthButton();
+    applyDepth();
+    runLayout('dagre');   // re-fit the hierarchy now that the node set changed
+  });
+  updateDepthButton();
+
   // ---- live search ----
   document.getElementById('search').addEventListener('input', (ev) => {
     const q = ev.target.value.trim().toLowerCase();
@@ -137,22 +203,30 @@
   cy.on('dbltap', 'node', () => hopExpand());
 
   // ---- filter panel ----
-  const FILTERS = {datatype: true, imports: true, orphans: true, disjoint: true};
+  // overview-first default: hide noise (datatype props, imports, orphans);
+  // disjointWith edges stay on since they're low-volume signal, not noise.
+  const FILTERS = {datatype: false, imports: false, orphans: false, disjoint: true};
   function applyFilter() {
     cy.batch(() => {
-      cy.nodes('[kind = "datatypeProperty"]').style('display', FILTERS.datatype ? 'element' : 'none');
-      cy.nodes('[ns *= "external"]').style('display', FILTERS.imports ? 'element' : 'none');
-      cy.edges('[kind = "disjointWith"]').style('display', FILTERS.disjoint ? 'element' : 'none');
-      // orphans: nodes with no connected edges
+      // one pass per node computes a single hide/show verdict, then sets the
+      // 'filter-hidden' class once — avoids several selectors fighting over
+      // a node that matches more than one hide-reason (e.g. an orphaned,
+      // imported datatype property).
       cy.nodes().forEach(n => {
-        if (n.connectedEdges().length === 0)
-          n.style('display', FILTERS.orphans ? 'element' : 'none');
+        const isDatatype = n.data('kind') === 'datatypeProperty';
+        const isExternal = (n.data('ns') || '').includes('external');
+        const isOrphan = n.connectedEdges().length === 0;
+        const hide = (isDatatype && !FILTERS.datatype) ||
+                     (isExternal && !FILTERS.imports) ||
+                     (isOrphan && !FILTERS.orphans);
+        n.toggleClass('filter-hidden', hide);
       });
+      cy.edges('[kind = "disjointWith"]').toggleClass('filter-hidden', !FILTERS.disjoint);
     });
   }
   const fp = document.getElementById('filter-panel');
   fp.innerHTML = Object.keys(FILTERS).map(k =>
-    `<label style="display:block"><input type="checkbox" data-f="${k}" checked> ${k}</label>`).join('');
+    `<label style="display:block"><input type="checkbox" data-f="${k}"${FILTERS[k] ? ' checked' : ''}> ${k}</label>`).join('');
   fp.querySelectorAll('input[data-f]').forEach(cb =>
     cb.addEventListener('change', () => { FILTERS[cb.dataset.f] = cb.checked; applyFilter(); }));
   document.querySelector('[data-action="toggle-filter"]').addEventListener('click', () => {
@@ -167,14 +241,18 @@
     mini.fit();
   }
 
-  // ---- large-graph guard: don't open in force-chaos ----
-  if (cy.nodes().length > LARGE_GRAPH_THRESHOLD) {
-    runLayout('dagre');                                  // hierarchical, not force
-    FILTERS.datatype = false; applyFilter();
-    document.getElementById('stats').insertAdjacentHTML('beforeend',
-      ` · ⚠ ${cy.nodes().length} Knoten — Start gefiltert/hierarchisch`);
-  } else {
-    runLayout('cose');
+  // ---- overview-first default: hierarchical, noise off, depth-limited — at ALL sizes ----
+  runLayout('dagre');       // hierarchical, not force — required unconditionally (item 1)
+  applyFilter();            // datatype/imports/orphans hidden, disjoint kept (item 2)
+  applyDepth();             // only depth <= INITIAL_DEPTH shown (item 3)
+  {
+    const stats = document.getElementById('stats');
+    let hint = ` · zeigt Ebenen 0–${INITIAL_DEPTH}`;
+    // large-graph guard stays as an extra safety net on top of the above
+    if (cy.nodes().length > LARGE_GRAPH_THRESHOLD) {
+      hint += ` · ⚠ ${cy.nodes().length} Knoten — zusätzlich reduzierte Ansicht`;
+    }
+    stats.insertAdjacentHTML('beforeend', hint);
   }
   buildMinimap();
 

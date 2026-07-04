@@ -68,6 +68,20 @@ def test_app_has_polish_features():
         assert token in html, f"missing polish: {token}"
 
 
+def test_overview_first_default_view():
+    # Overview-first default (this task): hierarchical layout on load, a
+    # depth limit with an escape hatch, noise hidden by default.
+    html = render.render(MODEL, ASSETS)
+    assert "INITIAL_DEPTH" in html
+    assert "toggle-depth" in html
+    # the old always-force default must be gone: the toolbar now marks the
+    # dagre (Hierarchie) button as active, and dagre is what's actually run
+    # unconditionally on load.
+    assert re.search(r'data-layout="dagre"[^>]*class="on"', html) or \
+           re.search(r'class="on"[^>]*data-layout="dagre"', html)
+    assert "runLayout('dagre')" in html
+
+
 def test_vowl_mode_is_not_a_no_op():
     html = render.render(MODEL, ASSETS)
     # the two branches of applyVowl's ellipse-shape ternary used to be identical
