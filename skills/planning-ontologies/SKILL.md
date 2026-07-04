@@ -24,7 +24,7 @@ Create a TodoWrite task for each, complete in order:
 1. **Read `design.md`** — load CQs, reuse decisions, output flavor. The file lives at `docs/ontocraft/design/<YYYY-MM-DD>-<feature-slug>-design.md`; the plan will inherit the same `<YYYY-MM-DD>-<feature-slug>` prefix.
 2. **Class-count check** — count top-level classes in `design.md`.
    - If ≤ 14: proceed with single plan.md
-   - If 15–19: surface to user — *"Die Ontologie hat N Klassen. Soll ich aufteilen in Sub-Ontologien (z.B. core / extensions / application-layer), jede mit eigenem Plan? Eine zusammenhängende, eng-gekoppelte Domäne kann auch monolithisch bleiben."* — wait for user choice
+   - If 15–19: surface to user — *"The ontology has N classes. Should I split it into sub-ontologies (e.g. core / extensions / application-layer), each with its own plan? A cohesive, tightly-coupled domain can also stay monolithic."* — wait for user choice
    - If ≥ 20: proactively recommend decomposition; user can override
 
    When decomposing: each sub-ontology is its own `design.md → plan.md → impl` cycle. Inter-ontology relationships use `owl:imports`, declared during the design phase of the dependent sub-ontology.
@@ -156,7 +156,7 @@ Fix any issues inline. No need to re-review.
 
 ## User Review Gate
 
-> "plan.md geschrieben unter `docs/ontocraft/plan/<YYYY-MM-DD>-<feature-slug>-plan.md`. Bitte den Mermaid-Diagramm + Task-Liste durchgehen. Wenn du grünes Licht gibst, rufe ich `implementing-ontologies` auf, das schreibt das Turtle und fährt die Validierung."
+> "plan.md written to `docs/ontocraft/plan/<YYYY-MM-DD>-<feature-slug>-plan.md`. Please go through the Mermaid diagram + task list. Once you give the green light, I'll invoke `implementing-ontologies`, which writes the Turtle and runs the validation."
 
 Wait for explicit approval.
 

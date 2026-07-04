@@ -49,7 +49,7 @@ Create a TodoWrite task for each, complete in order:
 5. **Decide reuse mode** per candidate vocabulary: adopt / align / extend / reject (with reason)
 6. **Decide output flavor** — OWL DL / SHACL / SKOS / mix (architectural decision, not modeling order)
 7. **Box-architecture decision** — T-Box only, or T-Box + A-Box; if user mentions C-Box, clarify which sense (Constraint vs. Contextual; see `references/box-terminology.md`)
-8. **Determine feature-slug** — derive a kebab-case slug from the ontology name (e.g. `recipe-allergen`, `pizza-tdd-roundtrip`). If the name is ambiguous or too long, ask exactly one MC question: *"Kurzer Feature-Name für den Dateinamen? (kebab-case, z.B. `recipe-allergen` oder `pizza-tdd-roundtrip`)"*
+8. **Determine feature-slug** — derive a kebab-case slug from the ontology name (e.g. `recipe-allergen`, `pizza-tdd-roundtrip`). If the name is ambiguous or too long, ask exactly one MC question: *"Short feature name for the filename? (kebab-case, e.g. `recipe-allergen` or `pizza-tdd-roundtrip`)"*
 9. **Write `design.md`** to `docs/ontocraft/design/<YYYY-MM-DD>-<feature-slug>-design.md` (user-preferred path overrides)
 10. **Self-review** the spec (see below)
 11. **User reviews** the spec
@@ -75,19 +75,19 @@ Create a TodoWrite task for each, complete in order:
 
 ## Competency Questions
 
-| # | CQ | Klassifikation? |
+| # | CQ | Classification? |
 |---|---|---|
 | 1 | <parametric question> | ✅ / ❌ |
 | 2 | … | … |
 
 [8–20 total]
 
-**Klassifikations-Marker:** Setze ✅ wenn die CQ vom Reasoner durch
-Klassifikation einer Instanz beantwortet werden soll (*"Welche Pizzen
-sind vegetarisch?"*). Setze ❌ wenn die CQ rein deskriptiv/Lookup ist
-(*"Liste alle Allergene"*). Markierte CQs treiben in der nächsten Phase
-goldstandard-Tests; nicht-markierte CQs deckt der Reviewer-Agent über
-die CQ-Coverage-Lens ab.
+**Classification marker:** Set ✅ if the CQ is meant to be answered by
+the reasoner classifying an instance into a class (*"Which pizzas
+are vegetarian?"*). Set ❌ if the CQ is purely descriptive/lookup
+(*"List all allergens"*). Marked CQs drive goldstandard tests in the
+next phase; unmarked CQs are covered by the reviewer agent via the
+CQ-coverage lens.
 
 ## Reuse Decisions
 | Vocabulary | Mode | Reason |
@@ -114,9 +114,9 @@ After writing `design.md`, read it with fresh eyes and check:
 3. **Reuse-decisions check** — is every adopted/aligned/extended vocabulary traceable to a concrete reason, and is every rejected one rejected for a stated reason (not just absent)?
 4. **Output-flavor consistency** — does the chosen flavor actually serve the stated purpose? (E.g., SKOS for an ontology that needs OWL inference is wrong.)
 5. **Scope check** — single ontology, or does this need to be decomposed into 2–3 sub-ontologies?
-6. **Klassifikations-Marker** — hat jede CQ einen ✅ oder ❌? Mindestens eine ✅
-   ist üblich für inferenz-orientierte Ontologien (OWL DL, defined classes);
-   reine SKOS-Vokabulare oder reine Datenmodelle dürfen 0 ✅ haben.
+6. **Classification marker** — does every CQ have a ✅ or ❌? At least one ✅
+   is typical for inference-oriented ontologies (OWL DL, defined classes);
+   pure SKOS vocabularies or pure data models are allowed to have 0 ✅.
 
 Fix any issues inline. No need to re-review.
 
@@ -124,7 +124,7 @@ Fix any issues inline. No need to re-review.
 
 After self-review:
 
-> "design.md geschrieben unter `docs/ontocraft/design/<YYYY-MM-DD>-<feature-slug>-design.md`. Bitte kurz drüberschauen. Wenn du grünes Licht gibst, rufe ich `planning-ontologies` auf, das macht den Modeling-Plan."
+> "design.md written to `docs/ontocraft/design/<YYYY-MM-DD>-<feature-slug>-design.md`. Please take a quick look. Once you give the green light, I'll invoke `planning-ontologies`, which produces the modeling plan."
 
 Wait for explicit approval before invoking planning-ontologies.
 

@@ -37,7 +37,7 @@ Create a TodoWrite task for each, complete in order:
      before assuming plan or task is wrong (per
      `subagent-driven-development` SKILL.md Z. 113-114)
    - On `DONE_WITH_CONCERNS`: stop, surface concern to user one-question-per-turn:
-     *"Klasse X hat folgenden Konzern: <…>. (a) Test fixen / (b) plan.md anpassen / (c) Klasse skippen"*
+     *"Class X has the following concern: <…>. (a) fix the test / (b) adjust plan.md / (c) skip the class"*
 4. **Run Gate 1** — `validate.py` after each meaningful chunk (typically every 3–5 tasks)
 5. **Fix Gate 1 issues silently** — re-run until clean
 6. **Run Gate 2** — `run_tests.py --all` once Gate 1 is clean

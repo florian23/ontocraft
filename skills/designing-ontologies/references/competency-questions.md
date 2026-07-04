@@ -63,28 +63,28 @@ For each CQ, the artifact should support a SPARQL query that returns the answer 
 
 A CQ that requires more than a half-page SPARQL query, or requires UNIONs over many disjoint patterns, is a signal that the model is *misshaped for the question* even if technically capable. Flag such CQs for re-modeling, not just re-querying.
 
-## Klassifikations-Marker (TDD-Erweiterung)
+## Classification Marker (TDD Extension)
 
-Eine CQ ist **klassifikations-relevant** (✅), wenn ihre Beantwortung erfordert,
-dass ein Reasoner Instanzen anhand ihrer Eigenschaften in eine Klasse einsortiert,
-ohne dass dieser Klassen-Bezug direkt im Datensatz steht.
+A CQ is **classification-relevant** (✅) if answering it requires a reasoner
+to sort instances into a class based on their properties, without that
+class membership being stated directly in the dataset.
 
-### Marker-Beispiele
+### Marker Examples
 
-| CQ | Marker | Begründung |
+| CQ | Marker | Rationale |
 |---|---|---|
-| Welche Pizzen sind vegetarisch? | ✅ | Reasoner muss aus Toppings inferieren |
-| Welche Rezepte sind glutenfrei? | ✅ | Inferenz aus Zutat→Allergen-Beziehung |
-| Liste alle Pizzen mit Topping X | ❌ | Reines SPARQL-Lookup |
-| Liste alle Allergene | ❌ | Direktes SKOS-Lookup |
-| Welche Mitarbeiter sind Cloud-Experten? | ✅ | Inferenz aus Skill-Hierarchie + Level |
-| Welche Bücher gehören zur Foundation-Reihe? | ❌ | Direkte Property `:partOfSeries` |
+| Which pizzas are vegetarian? | ✅ | Reasoner must infer from toppings |
+| Which recipes are gluten-free? | ✅ | Inference from ingredient→allergen relationship |
+| List all pizzas with topping X | ❌ | Plain SPARQL lookup |
+| List all allergens | ❌ | Direct SKOS lookup |
+| Which employees are cloud experts? | ✅ | Inference from skill hierarchy + level |
+| Which books belong to the Foundation series? | ❌ | Direct property `:partOfSeries` |
 
-### Faustregel
+### Rule of Thumb
 
-Wenn die Antwort durch **Hinschauen auf den Datensatz** kommt → ❌.
-Wenn die Antwort durch **Schlussfolgern aus dem Datensatz + dem TBox-Schema** kommt → ✅.
+If the answer comes from **looking at the dataset** → ❌.
+If the answer comes from **reasoning over the dataset + the T-Box schema** → ✅.
 
-Markierte CQs werden in `planning-ontologies` zu `[RGR]`-Tasks pro Klasse;
-nicht-markierte CQs deckt der Reviewer-Agent in der CQ-Coverage-Lens ab
-(unverändert gegenüber v0.3).
+Marked CQs become `[RGR]` tasks per class in `planning-ontologies`;
+unmarked CQs are covered by the reviewer agent in the CQ-coverage lens
+(unchanged from v0.3).
