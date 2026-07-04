@@ -54,3 +54,43 @@ def extract_classes(g: Graph) -> list[dict]:
             "findings": [],               # set by overlays
         })
     return nodes
+
+
+def extract_subclass_edges(g: Graph, inferred: set | None = None) -> list[dict]:
+    inferred = inferred or set()
+    edges = []
+    for s, o in g.subject_objects(RDFS.subClassOf):
+        if isinstance(s, URIRef) and isinstance(o, URIRef):
+            edges.append({
+                "source": str(s), "target": str(o),
+                "kind": "subClassOf",
+                # reasoner returns str tuples — compare as str to avoid URIRef/str mismatch
+                "inferred": (str(s), str(o)) in inferred,
+            })
+    return edges
+
+
+def max_depth(subclass_edges: list[dict]) -> int:
+    parents: dict[str, list[str]] = {}
+    for e in subclass_edges:
+        parents.setdefault(e["source"], []).append(e["target"])
+
+    from functools import lru_cache
+
+    @lru_cache(maxsize=None)
+    def depth(node: str, seen: tuple = ()) -> int:
+        if node in seen:                    # cycle guard
+            return 0
+        ps = parents.get(node, [])
+        if not ps:
+            return 0
+        return 1 + max(depth(p, seen + (node,)) for p in ps)
+
+    return max((depth(n) for n in parents), default=0)
+
+
+def orphan_count(classes: list[dict], subclass_edges: list[dict]) -> int:
+    has_parent = {e["source"] for e in subclass_edges}
+    has_child = {e["target"] for e in subclass_edges}
+    connected = has_parent | has_child
+    return sum(1 for c in classes if c["id"] not in connected)
