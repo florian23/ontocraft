@@ -150,3 +150,14 @@ def extract_datatype_properties(g: Graph) -> list[dict]:
             "kind": "datatypeProperty", "domain": dom, "range": rng,
         })
     return out
+
+
+def extract_axiom_edges(g: Graph) -> list[dict]:
+    edges = []
+    for s, o in g.subject_objects(OWL.disjointWith):
+        if isinstance(s, URIRef) and isinstance(o, URIRef):
+            edges.append({"source": str(s), "target": str(o), "kind": "disjointWith"})
+    for s, o in g.subject_objects(OWL.equivalentClass):
+        if isinstance(s, URIRef) and isinstance(o, URIRef):   # named-to-named only
+            edges.append({"source": str(s), "target": str(o), "kind": "equivalentClass"})
+    return edges

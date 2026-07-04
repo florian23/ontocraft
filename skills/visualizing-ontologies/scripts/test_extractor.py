@@ -67,3 +67,20 @@ def test_defined_vs_primitive_badge():
     pizza = _by_curie(classes, ":Pizza")
     assert veg["defined"] is True and veg["primitive"] is False
     assert pizza["defined"] is False and pizza["primitive"] is True
+
+def test_disjoint_and_equivalence_edges():
+    edges = extractor.extract_axiom_edges(_graph())
+    kinds = {e["kind"] for e in edges}
+    assert "disjointWith" in kinds
+    assert any(e["kind"] == "disjointWith" and
+               {e["source"].split("#")[-1], e["target"].split("#")[-1]} == {"Pizza", "Country"}
+               for e in edges)
+    # equivalentClass only emitted between two NAMED classes; VegetarianPizza's is to a bnode -> skipped here
+    assert all(isinstance(e["source"], str) and "#" in e["target"] for e in edges)
+
+def test_named_equivalence_edge():
+    g = Graph(); g.parse("testdata/equiv-mini.ttl", format="turtle")
+    edges = extractor.extract_axiom_edges(g)
+    assert any(e["kind"] == "equivalentClass"
+               and e["source"].endswith("Pie") and e["target"].endswith("Pizza")
+               for e in edges)
