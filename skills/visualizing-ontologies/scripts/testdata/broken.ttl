@@ -1,0 +1,2 @@
+@prefix : <http://ex.org/x#> .
+:A a owl:Class   # missing prefix decl + missing period -> parse error
