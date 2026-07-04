@@ -29,7 +29,7 @@ boundary.
 | `flavors` | Which ontology dialects were detected in the graph (`owl`, `skos`, `shacl`), driving which panels/legends the frontend shows. |
 | `prefixes` | The prefix → namespace-IRI map declared in the source Turtle, used to render CURIEs and populate the legend. |
 | `ownNamespace` | The namespace IRI treated as "this ontology's own" (vs. imported/reused vocabulary), used to color/group nodes. |
-| `counts.classes` | Total number of OWL classes / SKOS concepts extracted. |
+| `counts.classes` | Number of `owl:Class` nodes extracted (SKOS concepts are counted separately, not included here). |
 | `counts.objectProps` | Total number of object properties extracted. |
 | `counts.datatypeProps` | Total number of datatype properties extracted. |
 | `counts.axioms` | Total number of axioms (edges + node-level assertions) extracted, shown in vital-stats. |
@@ -44,7 +44,7 @@ boundary.
 | `curie` | Prefixed-name rendering of `id` (e.g. `:Pizza`) for compact display. |
 | `label` | Map of language tag → `rdfs:label`/`skos:prefLabel` text, so the frontend can pick a locale. |
 | `kind` | Node type; one of `class`, `concept`, `datatypeProperty` (see Node kinds below). |
-| `namespace` | `"own"` if under `ownNamespace`, otherwise `"imported"`, driving visual grouping/dimming. |
+| `namespace` | `"own"` if under `ownNamespace`, otherwise `"external:<prefix>"` (e.g. `"external:sosa"`), driving visual grouping/dimming. |
 | `defined` | Whether the node is a fully-defined class (`owl:equivalentClass`-style necessary-and-sufficient conditions) vs. merely asserted. |
 | `primitive` | Whether the node is a primitive (necessary-only) class, the OWL-modeling counterpart to `defined`. |
 | `deprecated` | Whether the node is marked `owl:deprecated true` / analogous deprecation flag, for muted/struck-through rendering. |
