@@ -33,3 +33,6 @@ eval-archive/
 
 # Git worktrees (isolated workspaces for parallel development)
 .worktrees/
+
+# Superflowers visual-companion mockups
+.superflowers/

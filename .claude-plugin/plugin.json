@@ -1,7 +1,7 @@
 {
   "name": "ontocraft",
-  "description": "Professional ontology toolkit for OWL, RDF/Turtle, SHACL, SKOS. Three chained skills following Ontology Development 101 (Noy & McGuinness): designing-ontologies (Discovery, CQs with classification markers, Reuse, Output-Flavor → design.md), planning-ontologies (Mermaid classDiagram + 5-step [RGR]/[PLAIN] tasks → plan.md), implementing-ontologies (write Turtle with subagent-driven dispatch, three-gate validation: validate.py + run_tests.py goldstandard fixtures + reviewer agent against OOPS, Gruber, FAIR, OQuaRE, CQ coverage). Superpowers-style dated/named output paths for design/plan/review. Activates on ontology / knowledge-graph / taxonomy / controlled-vocabulary tasks.",
-  "version": "0.5.0",
+  "description": "Professional ontology toolkit for OWL, RDF/Turtle, SHACL, SKOS. Three chained skills following Ontology Development 101 (Noy & McGuinness): designing-ontologies (Discovery, CQs with classification markers, Reuse, Output-Flavor → design.md), planning-ontologies (Mermaid classDiagram + 5-step [RGR]/[PLAIN] tasks → plan.md), implementing-ontologies (write Turtle with subagent-driven dispatch, three-gate validation: validate.py + run_tests.py goldstandard fixtures + reviewer agent against OOPS, Gruber, FAIR, OQuaRE, CQ coverage). Superpowers-style dated/named output paths for design/plan/review. Activates on ontology / knowledge-graph / taxonomy / controlled-vocabulary tasks. visualizing-ontologies (optional 4th skill: rdflib→Cytoscape.js self-contained offline HTML viewer with CQ + reviewer overlays).",
+  "version": "0.6.0",
   "author": {
     "name": "Florian Thiemer",
     "email": "fthiemer@gmail.com"

@@ -4,7 +4,17 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this repo is
 
-`ontocraft` — a Claude Code plugin (published as `florian23/ontocraft`) of three chained skills for OWL/SHACL/SKOS ontology engineering. The skills themselves are Markdown (`SKILL.md` + `references/`); the only Python lives under `skills/implementing-ontologies/scripts/`.
+`ontocraft` — a Claude Code plugin (published as `florian23/ontocraft`) of three chained skills plus an optional viewer skill for OWL/SHACL/SKOS ontology engineering. The skills themselves are Markdown (`SKILL.md` + `references/`); the only Python lives under `skills/implementing-ontologies/scripts/`.
+
+## Viewer skill (visualizing-ontologies)
+
+Optional 4th skill. Turns a `.ttl` into one self-contained offline HTML viewer
+(Cytoscape.js split-dashboard). Its Python lives under
+`skills/visualizing-ontologies/scripts/` with its OWN `run.py` wrapper +
+isolated `.venv` (pins rdflib/owlrl/pytest; no pyshacl). Vendored JS
+(cytoscape 3.30.2, dagre 0.8.5, cytoscape-dagre 2.5.0, cytoscape-svg 0.4.0) is
+committed under `assets/vendor/` — offline, no npm. Output path convention:
+`docs/ontocraft/viz/<YYYY-MM-DD>-<slug>-viewer.html` (shares the design/plan/review slug).
 
 ## Common commands
 
