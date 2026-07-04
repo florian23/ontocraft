@@ -1,0 +1,39 @@
+import json
+import re
+from pathlib import Path
+import render
+
+ASSETS = Path(__file__).resolve().parent.parent / "assets"
+
+MODEL = {"meta": {"source": "x.ttl", "counts": {}}, "nodes": [
+    {"id": "http://ex.org/onto#Pizza", "curie": ":Pizza", "label": {"en": "Pizza"}}], "edges": []}
+
+def test_render_embeds_data_and_inlines_assets():
+    html = render.render(MODEL, ASSETS)
+    assert '"curie": ":Pizza"' in html or '"curie":":Pizza"' in html
+    assert "/*{{DATA_JSON}}*/" not in html          # placeholder consumed
+    assert "/*{{APP_JS}}*/" not in html
+    assert "/*{{VENDOR_JS}}*/" not in html
+
+def test_output_is_self_contained_no_external_resources():
+    html = render.render(MODEL, ASSETS)
+    # AC1: no external resource is fetched at load time
+    assert not re.search(r'src\s*=\s*["\']https?://', html)
+    assert not re.search(r'href\s*=\s*["\']https?://', html)
+    assert not re.search(r'@import\s+url\(\s*["\']?https?://', html)
+    assert not re.search(r'url\(\s*["\']?https?://', html)
+    assert "<script src" not in html.replace(" ", "")   # all scripts inline
+
+def test_output_within_size_budget():
+    html = render.render(MODEL, ASSETS)
+    assert len(html.encode("utf-8")) < 2_500_000       # AC2: < 2.5 MB
+
+def test_embedded_json_parses_to_model():
+    # Behavioral guard (not just substring): the injected data must be valid,
+    # parseable JS/JSON, so a broken injection can't pass silently.
+    html = render.render(MODEL, ASSETS)
+    m = re.search(r'window\.__ONTO__ = (.*?);</script>', html, re.S)
+    assert m, "data injection line not found / malformed"
+    data = json.loads(m.group(1))              # <\/ is a valid JSON escape for /
+    assert len(data["nodes"]) == len(MODEL["nodes"])
+    assert data["nodes"][0]["curie"] == ":Pizza"
