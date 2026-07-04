@@ -1,0 +1,38 @@
+@prefix :    <http://ex.org/onto#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:<http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<http://ex.org/onto> a owl:Ontology .
+
+:Food a owl:Class ;
+    rdfs:label "Food"@en, "Essen"@de ;
+    rdfs:comment "Anything edible." .
+
+:Pizza a owl:Class ;
+    rdfs:label "Pizza"@en ;
+    rdfs:subClassOf :Food ;
+    rdfs:subClassOf [ a owl:Restriction ;
+        owl:onProperty :hasTopping ; owl:someValuesFrom :Topping ] .
+
+:Margherita a owl:Class ;
+    rdfs:label "Margherita"@en ;
+    rdfs:subClassOf :Pizza .
+
+:Topping a owl:Class ; rdfs:label "Topping"@en .
+
+:Country a owl:Class ; rdfs:label "Country"@en .
+:Pizza owl:disjointWith :Country .
+
+:VegetarianPizza a owl:Class ;
+    rdfs:label "VegetarianPizza"@en ;
+    owl:equivalentClass [ a owl:Restriction ;
+        owl:onProperty :hasTopping ; owl:allValuesFrom :Topping ] ;
+    rdfs:subClassOf :Pizza .
+
+:hasTopping a owl:ObjectProperty ;
+    rdfs:domain :Pizza ; rdfs:range :Topping ; rdfs:label "hasTopping"@en .
+
+:calories a owl:DatatypeProperty ;
+    rdfs:domain :Food ; rdfs:range xsd:integer ; rdfs:label "calories"@en .
