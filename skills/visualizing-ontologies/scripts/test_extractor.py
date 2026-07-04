@@ -53,3 +53,17 @@ def test_restriction_edges_carry_quantifier():
     # VegetarianPizza's equivalentClass restriction is allValuesFrom
     assert any(e["source"].endswith("VegetarianPizza") for e in allv)
     assert all(e["kind"] == "restriction" for e in edges)
+
+def test_datatype_property_nodes():
+    dps = extractor.extract_datatype_properties(_graph())
+    cal = next(d for d in dps if d["curie"] == ":calories")
+    assert cal["kind"] == "datatypeProperty"
+    assert cal["domain"].endswith("Food")
+    assert cal["range"] == "http://www.w3.org/2001/XMLSchema#integer"
+
+def test_defined_vs_primitive_badge():
+    classes = extractor.extract_classes(_graph())
+    veg = _by_curie(classes, ":VegetarianPizza")
+    pizza = _by_curie(classes, ":Pizza")
+    assert veg["defined"] is True and veg["primitive"] is False
+    assert pizza["defined"] is False and pizza["primitive"] is True

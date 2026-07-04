@@ -136,3 +136,17 @@ def extract_restriction_edges(g: Graph) -> list[dict]:
                             "quantifier": name, "inferred": False,
                         })
     return edges
+
+
+def extract_datatype_properties(g: Graph) -> list[dict]:
+    out = []
+    for p in g.subjects(RDF.type, OWL.DatatypeProperty):
+        if not isinstance(p, URIRef):
+            continue
+        dom = next((str(d) for d in g.objects(p, RDFS.domain) if isinstance(d, URIRef)), None)
+        rng = next((str(r) for r in g.objects(p, RDFS.range)), None)
+        out.append({
+            "id": str(p), "curie": _curie(g, p), "label": _labels(g, p),
+            "kind": "datatypeProperty", "domain": dom, "range": rng,
+        })
+    return out
