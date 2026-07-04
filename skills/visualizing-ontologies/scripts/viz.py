@@ -45,7 +45,7 @@ def main(argv: list[str] | None = None) -> int:
         print("error: ontology is empty (no triples parsed).", file=sys.stderr)
         return 1
 
-    inferred = set() if args.no_reason else set()
+    inferred = set()
     if not args.no_reason:
         try:
             inferred = reasoner.infer_subclass(g)

@@ -1,4 +1,5 @@
-from rdflib import Graph
+from rdflib import Graph, RDF, OWL, URIRef
+from rdflib.namespace import SKOS
 import extractor
 
 def _graph():
@@ -141,3 +142,15 @@ def test_datatype_attribute_edges_connect_to_domain():
     attr = [e for e in model["edges"] if e["kind"] == "attribute"]
     # :calories has domain :Food
     assert any(e["target"].endswith("calories") and e["source"].endswith("Food") for e in attr)
+
+def test_build_model_dedupes_dual_typed_resource():
+    # A resource typed BOTH owl:Class and skos:Concept must yield exactly one
+    # node with that id (class wins since classes are concatenated first).
+    g = Graph()
+    dual = URIRef("http://ex.org/dual#Thing")
+    g.add((dual, RDF.type, OWL.Class))
+    g.add((dual, RDF.type, SKOS.Concept))
+    model = extractor.build_model(g)
+    matches = [n for n in model["nodes"] if n["id"] == str(dual)]
+    assert len(matches) == 1
+    assert matches[0]["kind"] == "class"

@@ -66,3 +66,15 @@ def test_app_has_polish_features():
     html = render.render(MODEL, ASSETS)
     for token in ['toggle-theme', 'function exportPng', 'function exportSvg', 'function explainPath']:
         assert token in html, f"missing polish: {token}"
+
+
+def test_vowl_mode_is_not_a_no_op():
+    html = render.render(MODEL, ASSETS)
+    # the two branches of applyVowl's ellipse-shape ternary used to be identical
+    # (a no-op); that exact dead-branch string must be gone.
+    assert "vowl ? 'ellipse' : 'ellipse'" not in html
+    # object-property edges must have a way to reveal their property label —
+    # either a dedicated CSS-selector label style or the data(label) mapping.
+    has_selector_label = bool(re.search(
+        r'edge\[kind\s*=\s*"objectProperty"\][^;]*label', html))
+    assert has_selector_label or "data(label)" in html

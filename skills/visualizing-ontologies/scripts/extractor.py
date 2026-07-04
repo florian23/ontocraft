@@ -266,6 +266,17 @@ def build_model(g: Graph, inferred: set | None = None) -> dict:
         for d in dtypes
     ]
 
+    # A resource can be typed both owl:Class and skos:Concept; de-duplicate by
+    # id, keeping the first occurrence (classes are concatenated first, so the
+    # class node wins over the concept node for the same id).
+    seen_ids: set[str] = set()
+    deduped_nodes = []
+    for n in nodes:
+        if n["id"] not in seen_ids:
+            seen_ids.add(n["id"])
+            deduped_nodes.append(n)
+    nodes = deduped_nodes
+
     return {
         "meta": {
             "source": None,               # set by viz.py

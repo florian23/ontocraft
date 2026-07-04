@@ -22,7 +22,7 @@
     const qlabel = (e.kind === 'restriction')
       ? ((prop ? prop + ' ' : '') + (QSYM[e.quantifier] || '')).trim() : '';
     elements.push({data: {source: e.source, target: e.target, kind: e.kind,
-      inferred: !!e.inferred, q: qlabel}});
+      inferred: !!e.inferred, q: qlabel, label: e.label || ''}});
   }
 
   const style = [
@@ -40,7 +40,8 @@
       'label': 'data(q)', 'font-size': 7, 'target-arrow-shape': 'vee', 'curve-style': 'bezier'}},
     {selector: 'edge[kind = "disjointWith"]', style: {'line-color': '#e05c6e', 'line-style': 'dotted', 'width': 1}},
     {selector: 'edge[kind = "equivalentClass"]', style: {'line-color': '#8effc8', 'line-style': 'dashed', 'target-arrow-shape': 'diamond'}},
-    {selector: 'edge[kind = "objectProperty"]', style: {'line-color': '#6f7890', 'target-arrow-shape': 'triangle', 'curve-style': 'bezier'}},
+    {selector: 'edge[kind = "objectProperty"]', style: {'line-color': '#6f7890', 'target-arrow-shape': 'triangle',
+      'curve-style': 'bezier', 'label': '', 'font-size': 7, 'color': 'var(--fg)'}},
     {selector: 'edge[kind = "broader"]', style: {'line-color': '#8a6cff', 'target-arrow-shape': 'triangle', 'curve-style': 'bezier'}},
     {selector: 'edge[kind = "attribute"]', style: {'line-color': '#e8c14a', 'line-style': 'dashed', 'width': 1, 'target-arrow-shape': 'none'}},
     {selector: 'edge[?inferred]', style: {'line-color': '#b98cff', 'line-style': 'dashed', 'opacity': 0.8, 'target-arrow-color': '#b98cff'}},
@@ -54,12 +55,20 @@
     wheelSensitivity: 0.2,
   });
 
-  // ---- VOWL mode: circles for classes, VOWL-ish palette ----
+  // ---- VOWL mode: VOWL-ish palette/size for classes, labeled property edges,
+  // rectangular datatype-property nodes. Toggling back off restores defaults. ----
   let vowl = false;
   function applyVowl() {
     cy.batch(() => {
-      cy.nodes('[kind = "class"]').style('shape', vowl ? 'ellipse' : 'ellipse');
+      cy.nodes('[kind = "class"]').style({
+        'width': vowl ? 34 : 26,
+        'height': vowl ? 34 : 26,
+      });
+      // scoped to "own" (not external/imported) classes so the import/own
+      // color distinction (legend: green vs blue) survives the toggle.
       cy.nodes('[ns = "own"]').style('background-color', vowl ? '#4a90d9' : '#5b8def');
+      cy.edges('[kind = "objectProperty"]').style('label', vowl ? 'data(label)' : '');
+      cy.nodes('[kind = "datatypeProperty"]').style('shape', vowl ? 'rectangle' : 'round-rectangle');
     });
   }
   document.querySelector('[data-action="toggle-vowl"]').addEventListener('click', (ev) => {
@@ -182,6 +191,7 @@
       if (e.kind==='restriction') return `${esc(e.onProperty? e.onProperty.split('#').pop():'')} ${e.quantifier} ${esc(t)}`;
       if (e.kind==='disjointWith') return `⊘ disjointWith ${esc(t)}`;
       if (e.kind==='equivalentClass') return `≡ ${esc(t)}`;
+      if (e.kind==='objectProperty') return `${esc(e.label || e.kind)} → ${esc(t)}`;
       return `${e.kind} ${esc(t)}`;
     });
     const badge = n.defined ? '<span style="background:#3aa675;color:#fff;padding:1px 5px;border-radius:8px;font-size:9px">defined</span>'
