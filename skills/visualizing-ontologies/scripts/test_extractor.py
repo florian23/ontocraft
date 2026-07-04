@@ -128,6 +128,21 @@ def test_namespace_classification():
     assert all(n["namespace"] == "own" for n in model["nodes"] if n["kind"] == "class")
     assert model["meta"]["ownNamespace"] == "http://ex.org/onto#"
 
+def test_own_namespace_prefers_class_namespace_over_ontology_iri():
+    # Manchester-Pizza style: the owl:Ontology IRI ends '/o' but the classes
+    # live under '/o/model#'. Own-namespace must follow the classes, not the IRI.
+    g = Graph()
+    g.parse(data="""
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+<http://ex.org/o> a owl:Ontology .
+<http://ex.org/o/model#Foo> a owl:Class .
+<http://ex.org/o/model#Bar> a owl:Class .
+""", format="turtle")
+    model = extractor.build_model(g)
+    assert model["meta"]["ownNamespace"] == "http://ex.org/o/model#"
+    assert all(n["namespace"] == "own" for n in model["nodes"] if n["kind"] == "class")
+
+
 def test_build_model_appends_inferred_only_edges():
     g = _graph()
     # simulate a reasoner result: Margherita ⊑ Food is entailed but not asserted

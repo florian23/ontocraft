@@ -192,13 +192,34 @@ def extract_broader_edges(g: Graph) -> list[dict]:
     return edges
 
 
+def _ns_of(uri: URIRef) -> str:
+    """Namespace of an IRI: everything up to and including the last '#' or '/'."""
+    s = str(uri)
+    i = max(s.rfind("#"), s.rfind("/"))
+    return s[: i + 1] if i >= 0 else s
+
+
 def _own_namespace(g: Graph) -> str | None:
+    """The ontology's own namespace = the one most of its named classes live under.
+
+    Data-driven (not the owl:Ontology IRI): many ontologies declare an ontology
+    IRI that differs from where their terms actually sit (e.g. Manchester Pizza's
+    ontology IRI ends '/pizza' while its classes are under '/pizza.owl#'). The
+    majority class namespace is the robust signal; fall back to the default ':'
+    prefix, then the ontology IRI.
+    """
+    from collections import Counter
+    counts = Counter(_ns_of(c) for c in _named_classes(g))
+    if counts:
+        return counts.most_common(1)[0][0]
+    default = dict(g.namespaces()).get("")
+    if default:
+        return str(default)
     onto = next(g.subjects(RDF.type, OWL.Ontology), None)
     if isinstance(onto, URIRef):
         s = str(onto)
         return s if s.endswith(("#", "/")) else s + "#"
-    default = dict(g.namespaces()).get("")
-    return str(default) if default else None
+    return None
 
 
 def _apply_namespace(nodes: list[dict], own: str | None, g: Graph) -> None:
