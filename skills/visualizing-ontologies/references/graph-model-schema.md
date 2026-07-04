@@ -84,6 +84,22 @@ them is a breaking change to both sides.
 
 ## Vendored assets
 
-<!-- Filled in Task 2: exact pinned versions/checksums of Cytoscape.js and any
-     other frontend libraries vendored into the generated HTML, once the
-     renderer selects and bundles them. -->
+The offline viewer bundles the following pinned, minified builds under
+`skills/visualizing-ontologies/assets/vendor/`. Each was fetched once from
+unpkg and is committed to the repo so the generated HTML works with no
+network access. To update a version, re-run the `curl` commands below with a
+new version pin, re-verify with the checks in Task 2 of the implementation
+plan, and update this table.
+
+| File | Package | Version | Source URL |
+|---|---|---|---|
+| `dagre.min.js` | `dagre` | 0.8.5 | https://unpkg.com/dagre@0.8.5/dist/dagre.min.js |
+| `cytoscape.min.js` | `cytoscape` | 3.30.2 | https://unpkg.com/cytoscape@3.30.2/dist/cytoscape.min.js |
+| `cytoscape-dagre.min.js` | `cytoscape-dagre` | 2.5.0 | https://unpkg.com/cytoscape-dagre@2.5.0/cytoscape-dagre.js |
+| `cytoscape-svg.min.js` | `cytoscape-svg` | 0.4.0 | https://unpkg.com/cytoscape-svg@0.4.0/cytoscape-svg.js |
+
+Note: `cytoscape-dagre` and `cytoscape-svg` publish only an unminified
+`dist`-less build on unpkg (no separate `.min.js` artifact), so the
+`.min.js` filename here reflects local convention/loading order, not an
+extra minification pass. All four files were verified non-empty and free of
+external (`http`) `//# sourceMappingURL=` references.
