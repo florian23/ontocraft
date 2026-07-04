@@ -61,3 +61,8 @@ def test_app_has_detail_and_overlays():
     for token in ['function showDetail', 'function buildTree', 'cqs', 'findings',
                   'toggle-cq', 'toggle-findings']:
         assert token in html, f"missing: {token}"
+
+def test_app_has_polish_features():
+    html = render.render(MODEL, ASSETS)
+    for token in ['toggle-theme', 'function exportPng', 'function exportSvg', 'function explainPath']:
+        assert token in html, f"missing polish: {token}"

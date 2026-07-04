@@ -244,5 +244,41 @@
   buildTree();
   refreshOverlayMarks();
 
+  // ---- theme toggle ----
+  document.querySelector('[data-action="toggle-theme"]').addEventListener('click', () => {
+    const app = document.getElementById('app');
+    app.dataset.theme = app.dataset.theme === 'dark' ? 'light' : 'dark';
+  });
+
+  // ---- PNG export (Cytoscape built-in; no external lib) ----
+  function exportPng() {
+    const png = cy.png({full: true, scale: 2, bg: getComputedStyle(document.body).backgroundColor});
+    const a = document.createElement('a');
+    a.href = png; a.download = 'ontology-view.png'; a.click();
+  }
+  document.querySelector('[data-action="export"]').addEventListener('click', exportPng);
+
+  // ---- SVG export (via vendored cytoscape-svg extension; registers cy.svg()) ----
+  function exportSvg() {
+    const svg = cy.svg({full: true, scale: 1});
+    const blob = new Blob([svg], {type: 'image/svg+xml'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'ontology-view.svg'; a.click();
+    URL.revokeObjectURL(a.href);
+  }
+  document.querySelector('[data-action="export-svg"]').addEventListener('click', exportSvg);
+
+  // ---- path-explain: pick two nodes, highlight shortest path ----
+  let pathPick = [];
+  function explainPath(a, b) {
+    const dijkstra = cy.elements().dijkstra({root: a, directed: false});
+    const path = dijkstra.pathTo(b);
+    cy.batch(() => { cy.elements().addClass('dimmed'); path.removeClass('dimmed').addClass('hl'); });
+  }
+  cy.on('cxttap', 'node', (ev) => {                 // right-click two nodes to explain a path
+    pathPick.push(ev.target);
+    if (pathPick.length === 2) { explainPath(pathPick[0], pathPick[1]); pathPick = []; }
+  });
+
   window.__viewer = {cy};   // handle for later tasks
 })();
