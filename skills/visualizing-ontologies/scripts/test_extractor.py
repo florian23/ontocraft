@@ -84,3 +84,17 @@ def test_named_equivalence_edge():
     assert any(e["kind"] == "equivalentClass"
                and e["source"].endswith("Pie") and e["target"].endswith("Pizza")
                for e in edges)
+
+def _skos_graph():
+    g = Graph(); g.parse("testdata/skos-mini.ttl", format="turtle"); return g
+
+def test_skos_concepts_and_broader():
+    nodes = extractor.extract_concepts(_skos_graph())
+    assert {n["curie"] for n in nodes} == {":EU", ":DE", ":BY"}
+    assert all(n["kind"] == "concept" for n in nodes)
+    de = next(n for n in nodes if n["curie"] == ":DE")
+    assert de["label"] == {"en": "Germany", "de": "Deutschland"}
+    edges = extractor.extract_broader_edges(_skos_graph())
+    pairs = {(e["source"].split("#")[-1], e["target"].split("#")[-1]) for e in edges}
+    assert pairs == {("DE", "EU"), ("BY", "DE")}
+    assert all(e["kind"] == "broader" for e in edges)

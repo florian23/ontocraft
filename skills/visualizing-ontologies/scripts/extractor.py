@@ -161,3 +161,31 @@ def extract_axiom_edges(g: Graph) -> list[dict]:
         if isinstance(s, URIRef) and isinstance(o, URIRef):   # named-to-named only
             edges.append({"source": str(s), "target": str(o), "kind": "equivalentClass"})
     return edges
+
+
+def _pref_labels(g: Graph, subj: URIRef) -> dict:
+    out = {}
+    for lit in g.objects(subj, SKOS.prefLabel):
+        out[getattr(lit, "language", None) or "und"] = str(lit)
+    return out
+
+
+def extract_concepts(g: Graph) -> list[dict]:
+    out = []
+    for c in g.subjects(RDF.type, SKOS.Concept):
+        if isinstance(c, URIRef):
+            out.append({
+                "id": str(c), "curie": _curie(g, c), "label": _pref_labels(g, c),
+                "kind": "concept", "namespace": "own", "defined": False,
+                "primitive": True, "deprecated": False, "comment": None,
+                "hasShape": False, "cqs": [], "findings": [],
+            })
+    return out
+
+
+def extract_broader_edges(g: Graph) -> list[dict]:
+    edges = []
+    for s, o in g.subject_objects(SKOS.broader):
+        if isinstance(s, URIRef) and isinstance(o, URIRef):
+            edges.append({"source": str(s), "target": str(o), "kind": "broader", "inferred": False})
+    return edges
