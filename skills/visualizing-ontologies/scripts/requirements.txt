@@ -1,0 +1,4 @@
+# Pinned identical to the other ontocraft tooling — bumping requires a fresh .venv.
+rdflib==7.1.4
+owlrl==7.1.4
+pytest==8.3.4
